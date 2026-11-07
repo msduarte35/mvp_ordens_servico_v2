@@ -101,6 +101,9 @@ $("formOS").addEventListener("submit",e=>{
     concluida,
     dataConclusao:concluida==="SIM"?dataConclusao:""
   };
+
+  const texto=`${registro.numero} ${registro.local} ${registro.descricao} ${registro.observacoes || ""} ${registro.responsavel}`;
+  
   const duplicada=ordens.some(o=>o.numero===registro.numero&&o.id!==id);
   if(duplicada){alert("Já existe uma ordem com esse número. Informe outro número.");return;}
   const indice=ordens.findIndex(o=>o.id===id);
@@ -125,3 +128,26 @@ $("btnExportar").addEventListener("click",()=>{
   const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="ordens-de-servico.csv";a.click();URL.revokeObjectURL(url);
 });
 preencherResponsaveis();renderizar();
+
+const registro = {
+  id,
+  numero: Number($("numero").value),
+  local: $("local").value.trim(),
+  dataAbertura: $("dataAbertura").value,
+  descricao: $("descricao").value.trim(),
+  observacoes: $("observacoes").value.trim(),
+  responsavel: $("responsavel").value,
+  status,
+  concluida,
+  dataConclusao: concluida === "SIM" ? dataConclusao : ""
+};
+
+const texto=`${o.numero} ${o.local} ${o.descricao} ${o.observacoes || ""} ${o.responsavel}`;
+$("btnCriarOS").addEventListener("click", () => {
+  $("busca").value = "070002";
+  renderizar();
+});
+$("btnCriarOS").addEventListener("click", () => {
+  $("busca").value = "070002 - Central";
+  renderizar();
+});
