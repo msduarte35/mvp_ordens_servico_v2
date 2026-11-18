@@ -1,567 +1,785 @@
 
-/* =========================================
-   CONTROLE DE MANUTENÇÃO
-   GERENCIAMENTO DE IGREJAS
-========================================= */
 
-/* =========================================
-   1. CONFIGURAÇÕES
-========================================= */
+/* =========================================================
+   BACKUP E RESTAURAÇÃO
+   CONTROLE DE MANUTENÇÃO CCB
 
-const CHAVE_IGREJAS = "controleManutencao_igrejas";
+   - Exporta dados de todas as congregações.
+   - Exporta ordens de serviço.
+   - Valida o arquivo antes da importação.
+   - Preserva os dados anteriores em caso de falha.
+   - Permite transferir dados entre dispositivos.
+========================================================= */
 
-let igrejas = carregarIgrejas();
-let igrejaSelecionada = null;
+const VERSAO_BACKUP = "1.0";
+const SISTEMA_BACKUP = "Controle de Manutenção CCB";
+const LIMITE_BACKUP_MB = 20;
 
-
-/* =========================================
-   2. ELEMENTOS HTML
-========================================= */
-
-const listaIgrejas = document.getElementById("listaIgrejas");
-const detalhesIgreja = document.getElementById("detalhesIgreja");
-
-const buscaIgreja = document.getElementById("buscaIgreja");
-
-const totalIgrejas = document.getElementById("totalIgrejas");
-const totalOSGeral = document.getElementById("totalOSGeral");
-const concluidasGeral = document.getElementById("concluidasGeral");
-const pendentesGeral = document.getElementById("pendentesGeral");
-
-const btnNovaIgrejaTopo = document.getElementById("btnNovaIgrejaTopo");
-const btnNovaIgreja = document.getElementById("btnNovaIgreja");
-
-const modalIgreja = document.getElementById("modalIgreja");
-const formIgreja = document.getElementById("formIgreja");
-
-const nomeNovaIgreja = document.getElementById("nomeNovaIgreja");
-const codigoNovaIgreja = document.getElementById("codigoNovaIgreja");
-const descricaoNovaIgreja = document.getElementById("descricaoNovaIgreja");
-
-const fecharModalIgreja = document.getElementById("fecharModalIgreja");
-const cancelarCadastroIgreja = document.getElementById("cancelarCadastroIgreja");
+let backupEmAndamento = false;
 
 
-/* =========================================
-   3. ARMAZENAMENTO
-========================================= */
+/* =========================================================
+   1. IDENTIFICAR CHAVES DO SISTEMA
+========================================================= */
 
-function carregarIgrejas() {
-    try {
-        const dados = localStorage.getItem(CHAVE_IGREJAS);
+function pertenceAoSistema(chave) {
 
-        if (!dados) {
-            return [];
-        }
-
-        const resultado = JSON.parse(dados);
-
-        return Array.isArray(resultado) ? resultado : [];
-
-    } catch (erro) {
-        console.error("Erro ao carregar igrejas:", erro);
-        return [];
-    }
-}
-
-
-function salvarIgrejas() {
-    localStorage.setItem(
-        CHAVE_IGREJAS,
-        JSON.stringify(igrejas)
-    );
-}
-
-
-/* =========================================
-   4. PROTEÇÃO DE TEXTO HTML
-========================================= */
-
-function escaparHTML(valor) {
-    return String(valor ?? "").replace(/[&<>"']/g, caractere => {
-        const caracteres = {
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#039;"
-        };
-
-        return caracteres[caractere];
-    });
-}
-
-
-/* =========================================
-   5. INICIALIZAÇÃO
-========================================= */
-
-document.addEventListener("DOMContentLoaded", iniciarSistema);
-
-function iniciarSistema() {
-    atualizarPainelGeral();
-    renderizarListaIgrejas();
-
-    if (igrejas.length > 0) {
-        selecionarIgreja(igrejas[0].id);
-    } else {
-        mostrarEstadoInicial();
-    }
-}
-
-
-/* =========================================
-   6. ATUALIZAR INDICADORES
-========================================= */
-
-function atualizarPainelGeral() {
-    if (totalIgrejas) {
-        totalIgrejas.textContent = igrejas.length;
+    if (typeof chave !== "string") {
+        return false;
     }
 
-    /*
-       Os indicadores de ordens de serviço
-       serão integrados ao sistema de OS quando
-       tivermos a estrutura atual dos registros.
-    */
-
-    if (totalOSGeral) totalOSGeral.textContent = "0";
-    if (concluidasGeral) concluidasGeral.textContent = "0";
-    if (pendentesGeral) pendentesGeral.textContent = "0";
-}
-
-
-/* =========================================
-   7. LISTAR IGREJAS NO MENU LATERAL
-========================================= */
-
-function renderizarListaIgrejas(filtro = "") {
-    if (!listaIgrejas) return;
-
-    const pesquisa = filtro.toLowerCase().trim();
-
-    const igrejasFiltradas = igrejas.filter(igreja => {
-        return (
-            igreja.nome.toLowerCase().includes(pesquisa) ||
-            (igreja.codigo || "").toLowerCase().includes(pesquisa)
-        );
-    });
-
-    if (igrejasFiltradas.length === 0) {
-        listaIgrejas.innerHTML = `
-            <div class="empty-state">
-                <p>Nenhuma igreja encontrada.</p>
-            </div>
-        `;
-        return;
-    }
-
-    listaIgrejas.innerHTML = igrejasFiltradas.map(igreja => `
-        <button
-            type="button"
-            class="church-nav-item ${
-                igrejaSelecionada === igreja.id ? "ativo" : ""
-            }"
-            data-id="${escaparHTML(igreja.id)}"
-        >
-            <span class="church-nav-icon">
-                <i class="fas fa-church"></i>
-            </span>
-
-            <span class="church-nav-text">
-                <strong>${escaparHTML(igreja.nome)}</strong>
-                <small>${escaparHTML(igreja.codigo || "Sem código")}</small>
-            </span>
-
-            <i class="fas fa-chevron-right church-nav-arrow"></i>
-        </button>
-    `).join("");
-
-    listaIgrejas.querySelectorAll(".church-nav-item").forEach(botao => {
-        botao.addEventListener("click", () => {
-            selecionarIgreja(botao.dataset.id);
-        });
-    });
-}
-
-
-/* =========================================
-   8. SELECIONAR IGREJA
-========================================= */
-
-function selecionarIgreja(id) {
-    const igreja = igrejas.find(item => item.id === id);
-
-    if (!igreja) return;
-
-    igrejaSelecionada = id;
-
-    renderizarListaIgrejas(buscaIgreja?.value || "");
-    renderizarDetalhesIgreja(igreja);
-}
-
-
-/* =========================================
-   9. EXIBIR DETALHES DA IGREJA
-========================================= */
-
-function renderizarDetalhesIgreja(igreja) {
-    if (!detalhesIgreja) return;
-
-    detalhesIgreja.innerHTML = `
-        <div class="detail-heading">
-
-            <div>
-                <span class="detail-eyebrow">
-                    INFORMAÇÕES DA CONGREGAÇÃO
-                </span>
-
-                <h2>${escaparHTML(igreja.nome)}</h2>
-
-                <p>
-                    ${escaparHTML(igreja.descricao || "Nenhuma descrição cadastrada.")}
-                </p>
-            </div>
-
-            <div class="detail-actions">
-                <button
-                    type="button"
-                    class="btn-excluir-igreja"
-                    id="btnExcluirIgreja"
-                    title="Excluir igreja"
-                >
-                    <i class="fas fa-trash"></i>
-                    Excluir
-                </button>
-            </div>
-
-        </div>
-
-        <div class="detail-info-grid">
-
-            <div class="detail-info-card">
-                <span>Código</span>
-                <strong>${escaparHTML(igreja.codigo || "Não informado")}</strong>
-            </div>
-
-            <div class="detail-info-card">
-                <span>Data do cadastro</span>
-                <strong>${formatarData(igreja.dataCadastro)}</strong>
-            </div>
-
-            <div class="detail-info-card">
-                <span>Situação</span>
-                <strong class="status-ativo">Ativa</strong>
-            </div>
-
-        </div>
-
-        <div class="detail-stats">
-
-            <div class="detail-stat-card">
-                <div class="detail-stat-icon">
-                    <i class="fas fa-clipboard-list"></i>
-                </div>
-
-                <div>
-                    <span>Ordens de serviço</span>
-                    <strong>0</strong>
-                </div>
-            </div>
-
-            <div class="detail-stat-card">
-                <div class="detail-stat-icon">
-                    <i class="fas fa-check-circle"></i>
-                </div>
-
-                <div>
-                    <span>Concluídas</span>
-                    <strong>0</strong>
-                </div>
-            </div>
-
-            <div class="detail-stat-card">
-                <div class="detail-stat-icon">
-                    <i class="fas fa-clock"></i>
-                </div>
-
-                <div>
-                    <span>Pendentes</span>
-                    <strong>0</strong>
-                </div>
-            </div>
-
-        </div>
-
-        <div class="detail-content">
-
-            <div class="detail-section-heading">
-                <div>
-                    <h3>Ordens de serviço</h3>
-                    <p>Registros de manutenção desta congregação</p>
-                </div>
-            </div>
-
-            <div class="empty-state">
-                <i class="fas fa-clipboard-list"></i>
-                <h3>Nenhuma ordem de serviço</h3>
-                <p>
-                    Os registros de manutenção desta igreja
-                    serão exibidos nesta área.
-                </p>
-            </div>
-
-        </div>
-    `;
-
-    const btnExcluir = document.getElementById("btnExcluirIgreja");
-
-    if (btnExcluir) {
-        btnExcluir.addEventListener("click", () => {
-            excluirIgreja(igreja.id);
-        });
-    }
-}
-
-
-/* =========================================
-   10. ESTADO INICIAL
-========================================= */
-
-function mostrarEstadoInicial() {
-    if (!detalhesIgreja) return;
-
-    detalhesIgreja.innerHTML = `
-        <div class="empty-state empty-state-main">
-
-            <i class="fas fa-church"></i>
-
-            <h2>Bem-vindo ao Controle de Manutenção</h2>
-
-            <p>
-                Selecione uma igreja no menu lateral
-                para visualizar suas informações.
-            </p>
-
-            <button
-                type="button"
-                class="btn-primary"
-                id="btnCadastrarPrimeiraIgreja"
-            >
-                <i class="fas fa-plus"></i>
-                Cadastrar primeira igreja
-            </button>
-
-        </div>
-    `;
-
-    document
-        .getElementById("btnCadastrarPrimeiraIgreja")
-        ?.addEventListener("click", abrirModalIgreja);
-}
-
-
-/* =========================================
-   11. ABRIR E FECHAR MODAL
-========================================= */
-
-function abrirModalIgreja() {
-    if (!modalIgreja) return;
-
-    modalIgreja.classList.add("ativo");
-    modalIgreja.setAttribute("aria-hidden", "false");
-
-    setTimeout(() => {
-        nomeNovaIgreja?.focus();
-    }, 100);
-}
-
-
-function fecharModal() {
-    if (!modalIgreja) return;
-
-    modalIgreja.classList.remove("ativo");
-    modalIgreja.setAttribute("aria-hidden", "true");
-
-    formIgreja?.reset();
-}
-
-
-/* =========================================
-   12. CADASTRAR NOVA IGREJA
-========================================= */
-
-function cadastrarIgreja(evento) {
-    evento.preventDefault();
-
-    const nome = nomeNovaIgreja.value.trim();
-    const codigo = codigoNovaIgreja.value.trim();
-    const descricao = descricaoNovaIgreja.value.trim();
-
-    if (!nome) {
-        alert("Informe o nome da igreja.");
-        nomeNovaIgreja.focus();
-        return;
-    }
-
-    const nomeExiste = igrejas.some(igreja =>
-        igreja.nome.toLowerCase() === nome.toLowerCase()
-    );
-
-    if (nomeExiste) {
-        alert("Já existe uma igreja cadastrada com esse nome.");
-        nomeNovaIgreja.focus();
-        return;
-    }
-
-    if (codigo) {
-        const codigoExiste = igrejas.some(igreja =>
-            (igreja.codigo || "").toLowerCase() === codigo.toLowerCase()
-        );
-
-        if (codigoExiste) {
-            alert("Esse código já está sendo utilizado.");
-            codigoNovaIgreja.focus();
-            return;
-        }
-    }
-
-    const novaIgreja = {
-        id: gerarId(),
-        nome,
-        codigo,
-        descricao,
-        dataCadastro: new Date().toISOString()
-    };
-
-    igrejas.push(novaIgreja);
-
-    salvarIgrejas();
-
-    atualizarPainelGeral();
-
-    fecharModal();
-
-    selecionarIgreja(novaIgreja.id);
-
-    alert("Igreja cadastrada com sucesso!");
-}
-
-
-/* =========================================
-   13. EXCLUIR IGREJA
-========================================= */
-
-function excluirIgreja(id) {
-    const igreja = igrejas.find(item => item.id === id);
-
-    if (!igreja) return;
-
-    const confirmar = confirm(
-        `Deseja realmente excluir a igreja "${igreja.nome}"?\n\nEssa ação não poderá ser desfeita.`
-    );
-
-    if (!confirmar) return;
-
-    igrejas = igrejas.filter(item => item.id !== id);
-
-    salvarIgrejas();
-
-    igrejaSelecionada = null;
-
-    atualizarPainelGeral();
-
-    renderizarListaIgrejas(buscaIgreja?.value || "");
-
-    if (igrejas.length > 0) {
-        selecionarIgreja(igrejas[0].id);
-    } else {
-        mostrarEstadoInicial();
-    }
-}
-
-
-/* =========================================
-   14. PESQUISAR IGREJAS
-========================================= */
-
-if (buscaIgreja) {
-    buscaIgreja.addEventListener("input", () => {
-        renderizarListaIgrejas(buscaIgreja.value);
-    });
-}
-
-
-/* =========================================
-   15. GERAR IDENTIFICADOR
-========================================= */
-
-function gerarId() {
-    if (window.crypto?.randomUUID) {
-        return window.crypto.randomUUID();
-    }
+    const prefixoValido =
+        typeof PREFIXO === "string" &&
+        PREFIXO.length > 0 &&
+        chave.startsWith(PREFIXO) &&
+        chave.length > PREFIXO.length;
 
     return (
-        Date.now().toString(36) +
-        Math.random().toString(36).substring(2, 10)
+        prefixoValido ||
+        chave === CHAVE_ANTIGA ||
+        chave === CHAVE_IGREJAS
     );
+
 }
 
 
-/* =========================================
-   16. FORMATAR DATA
-========================================= */
+/* =========================================================
+   2. VERIFICAR ARMAZENAMENTO
+========================================================= */
 
-function formatarData(data) {
-    if (!data) return "Não informada";
+function verificarArmazenamento() {
 
-    const dataConvertida = new Date(data);
+    try {
 
-    if (Number.isNaN(dataConvertida.getTime())) {
-        return "Não informada";
+        const teste = "__teste_backup_ccb__";
+
+        localStorage.setItem(teste, "ok");
+
+        localStorage.removeItem(teste);
+
+        return true;
+
+    } catch (erro) {
+
+        console.error(
+            "Armazenamento local indisponível:",
+            erro
+        );
+
+        return false;
+
     }
 
-    return dataConvertida.toLocaleDateString("pt-BR");
 }
 
 
-/* =========================================
-   17. EVENTOS DOS BOTÕES
-========================================= */
+/* =========================================================
+   3. ATUALIZAR MENSAGEM DE STATUS
+========================================================= */
 
-btnNovaIgrejaTopo?.addEventListener("click", abrirModalIgreja);
+function atualizarStatusBackup(mensagem) {
 
-btnNovaIgreja?.addEventListener("click", abrirModalIgreja);
+    const status = $("backupStatus");
 
-fecharModalIgreja?.addEventListener("click", fecharModal);
+    if (status) {
 
-cancelarCadastroIgreja?.addEventListener("click", fecharModal);
+        status.textContent = mensagem;
 
-formIgreja?.addEventListener("submit", cadastrarIgreja);
-
-
-/* =========================================
-   18. FECHAR MODAL CLICANDO FORA
-========================================= */
-
-modalIgreja?.addEventListener("click", evento => {
-    if (evento.target === modalIgreja) {
-        fecharModal();
     }
-});
+
+}
 
 
-/* =========================================
-   19. FECHAR MODAL COM ESC
-========================================= */
+/* =========================================================
+   4. GERAR BACKUP
+========================================================= */
 
-document.addEventListener("keydown", evento => {
-    if (evento.key === "Escape") {
-        fecharModal();
+function gerarBackup() {
+
+    if (backupEmAndamento) {
+        return;
     }
-});
+
+    if (!verificarArmazenamento()) {
+
+        alert(
+            "Não foi possível acessar o armazenamento local.\n\n" +
+            "Verifique as configurações do navegador."
+        );
+
+        return;
+
+    }
+
+    try {
+
+        const dados = {};
+
+        for (let i = 0; i < localStorage.length; i++) {
+
+            const chave = localStorage.key(i);
+
+            if (chave && pertenceAoSistema(chave)) {
+
+                const valor = localStorage.getItem(chave);
+
+                if (valor !== null) {
+
+                    dados[chave] = valor;
+
+                }
+
+            }
+
+        }
+
+        const quantidade = Object.keys(dados).length;
+
+        if (quantidade === 0) {
+
+            alert(
+                "Não foram encontrados dados para gerar o backup."
+            );
+
+            return;
+
+        }
 
 
-/* =========================================
-   FIM DO SCRIPT
-========================================= */
+        /* VALIDAR DADOS ANTES DE EXPORTAR */
+
+        for (const chave of Object.keys(dados)) {
+
+            const convertido = JSON.parse(dados[chave]);
+
+            if (!Array.isArray(convertido)) {
+
+                throw new Error(
+                    `A estrutura dos dados da chave ${chave} é incompatível.`
+                );
+
+            }
+
+        }
+
+
+        /* MONTAR ARQUIVO */
+
+        const agora = new Date();
+
+        const backup = {
+
+            sistema: SISTEMA_BACKUP,
+
+            versao: VERSAO_BACKUP,
+
+            dataGeracao: agora.toISOString(),
+
+            quantidadeRegistros: quantidade,
+
+            dados
+
+        };
+
+        const conteudo = JSON.stringify(
+            backup,
+            null,
+            2
+        );
+
+        const arquivo = new Blob(
+
+            [conteudo],
+
+            {
+                type: "application/json;charset=utf-8"
+            }
+
+        );
+
+
+        /* CRIAR DOWNLOAD */
+
+        const url = URL.createObjectURL(arquivo);
+
+        const link = document.createElement("a");
+
+        const data = agora.toISOString().slice(0, 10);
+
+        link.href = url;
+
+        link.download =
+            `backup-controle-manutencao-${data}.json`;
+
+        document.body.appendChild(link);
+
+        link.click();
+
+        link.remove();
+
+        setTimeout(() => {
+
+            URL.revokeObjectURL(url);
+
+        }, 1000);
+
+
+        /* ATUALIZAR STATUS */
+
+        atualizarStatusBackup(
+
+            `Backup gerado em ${agora.toLocaleString("pt-BR")} · ` +
+            `${quantidade} conjuntos de dados.`
+
+        );
+
+        alert(
+
+            "Backup gerado com sucesso!\n\n" +
+
+            `Conjuntos de dados: ${quantidade}\n\n` +
+
+            "Guarde o arquivo JSON em um local seguro."
+
+        );
+
+    } catch (erro) {
+
+        console.error(
+            "Erro ao gerar backup:",
+            erro
+        );
+
+        alert(
+
+            "Não foi possível gerar o backup.\n\n" +
+
+            erro.message
+
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   5. VALIDAR ARQUIVO DE BACKUP
+========================================================= */
+
+function validarBackup(backup) {
+
+    if (
+        !backup ||
+        typeof backup !== "object" ||
+        Array.isArray(backup)
+    ) {
+
+        throw new Error(
+            "Arquivo de backup inválido."
+        );
+
+    }
+
+
+    /* VERIFICAR SISTEMA */
+
+    if (backup.sistema !== SISTEMA_BACKUP) {
+
+        throw new Error(
+            "Este arquivo não pertence ao Controle de Manutenção CCB."
+        );
+
+    }
+
+
+    /* VERIFICAR VERSÃO */
+
+    if (backup.versao !== VERSAO_BACKUP) {
+
+        throw new Error(
+            "Versão de backup incompatível com esta versão do sistema."
+        );
+
+    }
+
+
+    /* VERIFICAR ESTRUTURA */
+
+    if (
+        !backup.dados ||
+        typeof backup.dados !== "object" ||
+        Array.isArray(backup.dados)
+    ) {
+
+        throw new Error(
+            "O arquivo não contém dados válidos."
+        );
+
+    }
+
+
+    const chaves = Object.keys(backup.dados);
+
+    if (chaves.length === 0) {
+
+        throw new Error(
+            "O backup está vazio."
+        );
+
+    }
+
+
+    /* VALIDAR DATA, QUANDO INFORMADA */
+
+    if (backup.dataGeracao !== undefined) {
+
+        if (
+            typeof backup.dataGeracao !== "string" ||
+            Number.isNaN(Date.parse(backup.dataGeracao))
+        ) {
+
+            throw new Error(
+                "A data de geração do backup é inválida."
+            );
+
+        }
+
+    }
+
+
+    /* VALIDAR QUANTIDADE, QUANDO INFORMADA */
+
+    if (backup.quantidadeRegistros !== undefined) {
+
+        if (
+            !Number.isInteger(backup.quantidadeRegistros) ||
+            backup.quantidadeRegistros !== chaves.length
+        ) {
+
+            throw new Error(
+                "A quantidade de conjuntos de dados do backup não confere."
+            );
+
+        }
+
+    }
+
+
+    /* VALIDAR CADA CHAVE */
+
+    for (const chave of chaves) {
+
+        if (!pertenceAoSistema(chave)) {
+
+            throw new Error(
+                `Chave não autorizada no backup: ${chave}`
+            );
+
+        }
+
+        const valor = backup.dados[chave];
+
+        if (typeof valor !== "string") {
+
+            throw new Error(
+                `Dados inválidos encontrados em ${chave}.`
+            );
+
+        }
+
+        let dadosConvertidos;
+
+        try {
+
+            dadosConvertidos = JSON.parse(valor);
+
+        } catch {
+
+            throw new Error(
+                `O conteúdo da chave ${chave} não contém JSON válido.`
+            );
+
+        }
+
+
+        /* AS CHAVES ATUAIS DO SISTEMA ARMAZENAM LISTAS */
+
+        if (!Array.isArray(dadosConvertidos)) {
+
+            throw new Error(
+                `A estrutura dos dados da chave ${chave} é incompatível.`
+            );
+
+        }
+
+    }
+
+    return chaves;
+
+}
+
+
+/* =========================================================
+   6. LER E VALIDAR ARQUIVO
+========================================================= */
+
+async function lerArquivoBackup(arquivo) {
+
+    if (!arquivo) {
+
+        throw new Error(
+            "Nenhum arquivo foi selecionado."
+        );
+
+    }
+
+
+    /* VERIFICAR EXTENSÃO */
+
+    if (
+        !arquivo.name.toLowerCase().endsWith(".json")
+    ) {
+
+        throw new Error(
+            "Selecione um arquivo de backup no formato JSON."
+        );
+
+    }
+
+
+    /* VERIFICAR TAMANHO */
+
+    const limiteBytes =
+        LIMITE_BACKUP_MB * 1024 * 1024;
+
+    if (arquivo.size > limiteBytes) {
+
+        throw new Error(
+
+            `O arquivo ultrapassa o limite de ${LIMITE_BACKUP_MB} MB.`
+
+        );
+
+    }
+
+    if (arquivo.size === 0) {
+
+        throw new Error(
+            "O arquivo selecionado está vazio."
+        );
+
+    }
+
+
+    /* LER CONTEÚDO */
+
+    const conteudo = await arquivo.text();
+
+    let backup;
+
+    try {
+
+        backup = JSON.parse(conteudo);
+
+    } catch {
+
+        throw new Error(
+            "O arquivo selecionado não contém um JSON válido."
+        );
+
+    }
+
+    return backup;
+
+}
+
+
+/* =========================================================
+   7. RESTAURAR BACKUP
+========================================================= */
+
+async function restaurarBackup(arquivo) {
+
+    if (!arquivo || backupEmAndamento) {
+        return;
+    }
+
+    backupEmAndamento = true;
+
+    try {
+
+        if (!verificarArmazenamento()) {
+
+            throw new Error(
+                "Não foi possível acessar o armazenamento local."
+            );
+
+        }
+
+
+        /* LER ARQUIVO */
+
+        const backup = await lerArquivoBackup(arquivo);
+
+
+        /* VALIDAR ANTES DE ALTERAR OS DADOS */
+
+        const chaves = validarBackup(backup);
+
+
+        const dataBackup = backup.dataGeracao
+            ? new Date(backup.dataGeracao).toLocaleString("pt-BR")
+            : "Data não informada";
+
+
+        /* CONFIRMAR IMPORTAÇÃO */
+
+        const confirmar = confirm(
+
+            "RESTAURAR BACKUP\n\n" +
+
+            `Data do backup: ${dataBackup}\n` +
+
+            `Conjuntos de dados: ${chaves.length}\n\n` +
+
+            "Os dados das chaves presentes no arquivo serão substituídos " +
+
+            "pelos dados do backup neste dispositivo.\n\n" +
+
+            "As demais informações não serão alteradas.\n\n" +
+
+            "Recomendamos gerar um backup deste dispositivo antes de continuar.\n\n" +
+
+            "Deseja continuar?"
+
+        );
+
+        if (!confirmar) {
+
+            return;
+
+        }
+
+
+        /* =====================================
+           GUARDAR DADOS ANTERIORES
+        ===================================== */
+
+        const anteriores = Object.create(null);
+
+        chaves.forEach(chave => {
+
+            anteriores[chave] = localStorage.getItem(chave);
+
+        });
+
+
+        /* =====================================
+           IMPORTAR DADOS
+        ===================================== */
+
+        try {
+
+            chaves.forEach(chave => {
+
+                localStorage.setItem(
+                    chave,
+                    backup.dados[chave]
+                );
+
+            });
+
+        } catch (erroImportacao) {
+
+            console.error(
+                "Falha na importação:",
+                erroImportacao
+            );
+
+
+            /* =================================
+               TENTAR RECUPERAR DADOS ANTERIORES
+            ================================= */
+
+            let falhaReversao = false;
+
+            for (const chave of chaves) {
+
+                try {
+
+                    if (anteriores[chave] === null) {
+
+                        localStorage.removeItem(chave);
+
+                    } else {
+
+                        localStorage.setItem(
+                            chave,
+                            anteriores[chave]
+                        );
+
+                    }
+
+                } catch (erroRestauracao) {
+
+                    falhaReversao = true;
+
+                    console.error(
+
+                        `Falha ao recuperar a chave ${chave}:`,
+
+                        erroRestauracao
+
+                    );
+
+                }
+
+            }
+
+
+            if (falhaReversao) {
+
+                throw new Error(
+
+                    "A importação falhou e não foi possível recuperar " +
+
+                    "todos os dados anteriores. Verifique o armazenamento do navegador."
+
+                );
+
+            }
+
+            throw new Error(
+
+                "Não foi possível importar os dados. " +
+
+                "Os dados anteriores foram recuperados."
+
+            );
+
+        }
+
+
+        /* =====================================
+           FINALIZAR RESTAURAÇÃO
+        ===================================== */
+
+        atualizarStatusBackup(
+
+            `Backup restaurado em ${new Date().toLocaleString("pt-BR")}.`
+
+        );
+
+        alert(
+
+            "Backup restaurado com sucesso!\n\n" +
+
+            "A página será atualizada para carregar os dados."
+
+        );
+
+        window.location.reload();
+
+    } catch (erro) {
+
+        console.error(
+            "Erro ao restaurar backup:",
+            erro
+        );
+
+        alert(
+
+            "Não foi possível restaurar o backup.\n\n" +
+
+            erro.message
+
+        );
+
+    } finally {
+
+        backupEmAndamento = false;
+
+    }
+
+}
+
+
+/* =========================================================
+   8. CONFIGURAR BOTÕES DE BACKUP
+========================================================= */
+
+function configurarBackup() {
+
+    const botaoGerar = $("btnGerarBackup");
+
+    const botaoRestaurar = $("btnRestaurarBackup");
+
+    const arquivoBackup = $("arquivoBackup");
+
+
+    /* VERIFICAR ELEMENTOS */
+
+    if (
+        !botaoGerar ||
+        !botaoRestaurar ||
+        !arquivoBackup
+    ) {
+
+        console.warn(
+            "Elementos de backup não encontrados no HTML."
+        );
+
+        return;
+
+    }
+
+
+    /* EVITAR DUPLICAR EVENTOS */
+
+    if (botaoGerar.dataset.backupConfigurado === "true") {
+
+        return;
+
+    }
+
+    botaoGerar.dataset.backupConfigurado = "true";
+
+
+    /* GERAR BACKUP */
+
+    botaoGerar.addEventListener("click", gerarBackup);
+
+
+    /* ABRIR SELEÇÃO DE ARQUIVO */
+
+    botaoRestaurar.addEventListener("click", () => {
+
+        if (!backupEmAndamento) {
+
+            arquivoBackup.click();
+
+        }
+
+    });
+
+
+    /* IMPORTAR ARQUIVO */
+
+    arquivoBackup.addEventListener("change", async () => {
+
+        const arquivo = arquivoBackup.files?.[0];
+
+        if (arquivo) {
+
+            await restaurarBackup(arquivo);
+
+        }
+
+        /* PERMITIR SELECIONAR O MESMO ARQUIVO NOVAMENTE */
+
+        arquivoBackup.value = "";
+
+    });
+
+}

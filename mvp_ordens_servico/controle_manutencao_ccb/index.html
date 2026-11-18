@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 
@@ -6,6 +7,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#18364b">
+
+    <meta
+        name="description"
+        content="Sistema de controle de manutenção das congregações da Congregação Cristã no Brasil."
+    >
 
     <title>Controle de Manutenção | Painel Central</title>
 
@@ -16,36 +22,56 @@
 
 <body data-page="painel">
 
-    <!-- CABEÇALHO -->
+    <!-- =================================================
+         CABEÇALHO
+    ================================================== -->
+
     <header class="topbar">
 
-        <a class="brand brand-link"
-           href="index.html"
-           aria-label="Página inicial">
+        <a
+            class="brand brand-link"
+            href="index.html"
+            aria-label="Página inicial do Controle de Manutenção"
+        >
 
-            <div class="brand-mark">OS</div>
+            <div class="brand-mark" aria-hidden="true">
+                OS
+            </div>
 
             <div>
+
                 <span class="eyebrow">
                     CONGREGAÇÃO CRISTÃ NO BRASIL
                 </span>
 
                 <h1>Controle de Manutenção</h1>
+
             </div>
 
         </a>
 
         <div class="topbar-tag">
-            <span class="online-dot"></span>
+
+            <span class="online-dot" aria-hidden="true"></span>
+
             Painel central
+
         </div>
 
     </header>
 
 
+    <!-- =================================================
+         CONTEÚDO PRINCIPAL
+    ================================================== -->
+
     <main class="container central-container">
 
-        <!-- APRESENTAÇÃO -->
+
+        <!-- =================================================
+             APRESENTAÇÃO
+        ================================================== -->
+
         <section class="hero central-hero">
 
             <div>
@@ -66,7 +92,8 @@
             <button
                 class="btn btn-primary btn-add-top"
                 type="button"
-                id="btnNovaIgrejaTopo">
+                id="btnNovaIgrejaTopo"
+            >
 
                 ＋ Cadastrar congregação
 
@@ -75,9 +102,14 @@
         </section>
 
 
-        <!-- INDICADORES GERAIS -->
-        <section class="stats stats-central"
-                 aria-label="Resumo geral">
+        <!-- =================================================
+             INDICADORES GERAIS
+        ================================================== -->
+
+        <section
+            class="stats stats-central"
+            aria-label="Resumo geral das manutenções"
+        >
 
             <article class="stat-card">
 
@@ -117,14 +149,107 @@
         </section>
 
 
-        <!-- ÁREA PRINCIPAL -->
+        <!-- =================================================
+             BACKUP E RESTAURAÇÃO
+        ================================================== -->
+
+        <section
+            class="backup-card"
+            aria-label="Backup e restauração dos dados"
+        >
+
+            <div
+                class="backup-icon"
+                aria-hidden="true"
+            >
+                ⇄
+            </div>
+
+
+            <div class="backup-content">
+
+                <span class="eyebrow">
+                    SEGURANÇA DOS DADOS
+                </span>
+
+                <h3>Backup e restauração</h3>
+
+                <p>
+                    Exporte os registros de manutenção para transferir
+                    as informações para outro computador ou celular.
+                </p>
+
+                <small
+                    id="backupStatus"
+                    aria-live="polite"
+                >
+                    Último backup: gere um arquivo para salvar seus dados.
+                </small>
+
+                <small class="backup-info">
+
+                    <strong>Importante:</strong>
+
+                    a transferência é manual e não sincroniza
+                    os dispositivos automaticamente.
+
+                </small>
+
+            </div>
+
+
+            <div class="backup-actions">
+
+                <button
+                    type="button"
+                    class="btn btn-primary"
+                    id="btnGerarBackup"
+                >
+
+                    ↓ Gerar backup
+
+                </button>
+
+
+                <button
+                    type="button"
+                    class="btn btn-outline"
+                    id="btnRestaurarBackup"
+                >
+
+                    ↑ Restaurar backup
+
+                </button>
+
+
+                <input
+                    type="file"
+                    id="arquivoBackup"
+                    accept=".json,application/json"
+                    aria-label="Selecionar arquivo de backup"
+                    hidden
+                >
+
+            </div>
+
+        </section>
+
+
+        <!-- =================================================
+             ÁREA PRINCIPAL
+        ================================================== -->
+
         <section class="central-workspace">
 
 
-            <!-- MENU LATERAL -->
-            <aside class="church-sidebar"
-                   aria-label="Menu de congregações">
+            <!-- =============================================
+                 MENU LATERAL
+            ============================================== -->
 
+            <aside
+                class="church-sidebar"
+                aria-label="Menu de congregações"
+            >
 
                 <div class="sidebar-heading">
 
@@ -138,17 +263,18 @@
 
                     </div>
 
-                    <span class="sidebar-total"
-                          id="totalIgrejasMenu">
-
+                    <span
+                        class="sidebar-total"
+                        id="totalIgrejasMenu"
+                    >
                         11
-
                     </span>
 
                 </div>
 
 
                 <!-- PESQUISA -->
+
                 <label class="search sidebar-search">
 
                     <span aria-hidden="true">⌕</span>
@@ -157,26 +283,34 @@
                         type="search"
                         id="buscaIgreja"
                         placeholder="Buscar congregação..."
-                        autocomplete="off">
+                        autocomplete="off"
+                        aria-label="Buscar congregação"
+                    >
 
                 </label>
 
 
-                <!-- LISTA DINÂMICA DE IGREJAS -->
+                <!-- LISTA DINÂMICA DE CONGREGAÇÕES -->
+
                 <nav
                     class="church-nav"
                     id="listaIgrejas"
                     aria-live="polite"
-                    aria-label="Lista de congregações">
+                    aria-label="Lista de congregações"
+                >
+
+                    <!-- Conteúdo gerado pelo JavaScript -->
 
                 </nav>
 
 
-                <!-- CADASTRAR IGREJA -->
+                <!-- CADASTRAR CONGREGAÇÃO -->
+
                 <button
                     class="btn btn-outline btn-new-sidebar"
                     type="button"
-                    id="btnNovaIgreja">
+                    id="btnNovaIgreja"
+                >
 
                     ＋ Nova congregação
 
@@ -185,10 +319,15 @@
             </aside>
 
 
+            <!-- =============================================
+                 PAINEL DE INFORMAÇÕES
+            ============================================== -->
 
-            <!-- PAINEL DE INFORMAÇÕES -->
-            <section class="church-details panel"
-                     aria-live="polite">
+            <section
+                class="church-details panel"
+                aria-label="Detalhes da congregação selecionada"
+                aria-live="polite"
+            >
 
                 <div id="detalhesIgreja">
 
@@ -198,26 +337,37 @@
 
             </section>
 
-
         </section>
 
 
-        <!-- RODAPÉ -->
-        <p class="footer-note">
+        <!-- =================================================
+             RODAPÉ
+        ================================================== -->
+
+        <footer class="footer-note">
+
             Painel central • Controle local de ordens de serviço
-        </p>
+
+        </footer>
 
     </main>
 
 
+    <!-- =================================================
+         MODAL DE CADASTRO DE CONGREGAÇÃO
+    ================================================== -->
 
-    <!-- MODAL DE CADASTRO DE CONGREGAÇÃO -->
-    <dialog id="modalIgreja" class="modal-church">
+    <dialog
+        id="modalIgreja"
+        class="modal-church"
+        aria-labelledby="tituloModalIgreja"
+    >
 
         <form id="formIgreja">
 
 
             <!-- CABEÇALHO DO MODAL -->
+
             <div class="modal-header">
 
                 <div>
@@ -226,7 +376,9 @@
                         CADASTRO DE UNIDADE
                     </p>
 
-                    <h3>Nova congregação</h3>
+                    <h3 id="tituloModalIgreja">
+                        Nova congregação
+                    </h3>
 
                     <p class="muted small">
                         Preencha os dados para adicionar uma unidade
@@ -240,7 +392,8 @@
                     class="icon-btn"
                     type="button"
                     id="fecharModalIgreja"
-                    aria-label="Fechar">
+                    aria-label="Fechar formulário"
+                >
 
                     ×
 
@@ -249,8 +402,8 @@
             </div>
 
 
-
             <!-- CAMPOS DO FORMULÁRIO -->
+
             <div class="form-grid">
 
 
@@ -263,10 +416,11 @@
                         id="nomeNovaIgreja"
                         maxlength="100"
                         placeholder="Ex.: CONGREGAÇÃO CENTRAL"
-                        required>
+                        autocomplete="organization"
+                        required
+                    >
 
                 </label>
-
 
 
                 <label>
@@ -278,10 +432,10 @@
                         id="codigoNovaIgreja"
                         maxlength="30"
                         placeholder="Ex.: 07-0800"
-                        required>
+                        required
+                    >
 
                 </label>
-
 
 
                 <label>
@@ -292,7 +446,8 @@
                         type="text"
                         id="descricaoNovaIgreja"
                         maxlength="100"
-                        placeholder="Ex.: Setor Central">
+                        placeholder="Ex.: Setor Central"
+                    >
 
                 </label>
 
@@ -300,14 +455,15 @@
             </div>
 
 
+            <!-- BOTÕES DO MODAL -->
 
-            <!-- BOTÕES -->
             <div class="modal-footer">
 
                 <button
                     class="btn btn-outline"
                     type="button"
-                    id="cancelarCadastroIgreja">
+                    id="cancelarCadastroIgreja"
+                >
 
                     Cancelar
 
@@ -316,7 +472,8 @@
 
                 <button
                     class="btn btn-primary"
-                    type="submit">
+                    type="submit"
+                >
 
                     Salvar congregação
 
@@ -328,6 +485,7 @@
         </form>
 
     </dialog>
+
 
 </body>
 
