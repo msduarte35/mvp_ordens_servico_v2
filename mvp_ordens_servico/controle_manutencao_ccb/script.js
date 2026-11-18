@@ -1,358 +1,567 @@
-/* =========================================================
-   CONTROLE DE MANUTENÇÃO CCB - PAINEL CENTRAL E ORDENS
-   Armazenamento local separado por congregação.
-   Migra os registros antigos da chave mvp_ordens_servico_v1
-   para a Central de Alexânia (070002), sem apagar a chave antiga.
-========================================================= */
 
-const RESPONSAVEIS = ["ADEMILSON","AILSON","ANTONIO","CLAUDIOMAR","DANIEL","EGMAR","ELSON","LUCIANO","MARCOS","MATIAS","MOACIR","UILSON","VILMAR"];
-const CHAVE_ANTIGA = "mvp_ordens_servico_v1";
-const PREFIXO = "ccb_manutencao_";
+/* =========================================
+   CONTROLE DE MANUTENÇÃO
+   GERENCIAMENTO DE IGREJAS
+========================================= */
 
-const IGREJAS = [
-  { id:"070002", codigo:"BR 07-0002", nome:"ALEXÂNIA - CENTRO", descricao:"Central" },
-  { id:"070318", codigo:"BR 07-0318", nome:"DISTRITO OLHOS D'ÁGUA", descricao:"Olhos d'Água" },
-  { id:"070329", codigo:"BR 07-0329", nome:"FAZENDA LAJE RIO DO OURO", descricao:"Fazenda Laje Rio do Ouro" },
-  { id:"070401", codigo:"BR 07-0401", nome:"FAZENDA FUNIL", descricao:"Fazenda Funil" },
-  { id:"070125", codigo:"BR 07-0125", nome:"FAZENDA SANTO ANDRÉ", descricao:"Fazenda Santo André" },
-  { id:"070681", codigo:"BR 07-0681", nome:"MORADA DO SOL", descricao:"Morada do Sol" },
-  { id:"070702", codigo:"BR 07-0702", nome:"CONGREGAÇÃO 07", descricao:"Nova congregação 07" },
-  { id:"070703", codigo:"BR 07-0703", nome:"CONGREGAÇÃO 08", descricao:"Nova congregação 08" },
-  { id:"070704", codigo:"BR 07-0704", nome:"CONGREGAÇÃO 09", descricao:"Nova congregação 09" },
-  { id:"070705", codigo:"BR 07-0705", nome:"CONGREGAÇÃO 10", descricao:"Nova congregação 10" },
-  { id:"070706", codigo:"BR 07-0706", nome:"CONGREGAÇÃO 11", descricao:"Nova congregação 11" }
-];
+/* =========================================
+   1. CONFIGURAÇÕES
+========================================= */
 
-const DADOS_INICIAIS_CENTRAL = [
-  {id:1,numero:1,dataAbertura:"2026-08-01",descricao:"SALÃO (CORRIMÃO SOLTO)",responsavel:"ADEMILSON",concluida:"SIM",status:"CONCLUÍDA",dataConclusao:"2026-09-09"},
-  {id:2,numero:2,dataAbertura:"2026-08-01",descricao:"BANH. MASC. (LUZES QUEIMADAS)",responsavel:"ANTONIO",concluida:"SIM",status:"CONCLUÍDA",dataConclusao:"2026-08-03"},
-  {id:3,numero:3,dataAbertura:"2026-08-01",descricao:"BANH. FEM. - PCD (TORNEIRA ESTRAGADA)",responsavel:"MARCOS",concluida:"SIM",status:"CONCLUÍDA",dataConclusao:"2026-08-04"},
-  {id:4,numero:4,dataAbertura:"2026-08-01",descricao:"BANH. MASC. VESTIÁRIO (TOMADA DANDO CURTO)",responsavel:"MATIAS",concluida:"SIM",status:"CONCLUÍDA",dataConclusao:"2026-08-05"},
-  {id:5,numero:5,dataAbertura:"2026-08-01",descricao:"SUPORTE DO ÁLCOOL DANIFICADO - ÁTRIO CENTRAL LADO IRMÃOS",responsavel:"LUCIANO",concluida:"SIM",status:"CONCLUÍDA",dataConclusao:"2026-10-05"},
-  {id:6,numero:6,dataAbertura:"2026-08-01",descricao:"CANTINA (BANCOS DAS MESAS COM DEFEITO)",responsavel:"MOACIR",concluida:"SIM",status:"CONCLUÍDA",dataConclusao:"2026-10-05"},
-  {id:7,numero:7,dataAbertura:"2026-08-01",descricao:"SALÃO (VERIFICAR DISJUNTOR DO PRIMEIRO PIÃO)",responsavel:"MARCOS",concluida:"SIM",status:"CONCLUÍDA",dataConclusao:"2026-09-26"},
-  {id:8,numero:8,dataAbertura:"2026-08-01",descricao:"RECOLORIR LETRAS DE FRENTE À IGREJA",responsavel:"ADEMILSON",concluida:"SIM",status:"CONCLUÍDA",dataConclusao:"2026-08-09"},
-  {id:9,numero:9,dataAbertura:"2026-08-01",descricao:"PORTA DOS ARMÁRIOS - FUNDO BÍBLICO TRAVANDO",responsavel:"MARCOS",concluida:"NÃO",status:"ATRASADA",dataConclusao:""},
-  {id:10,numero:10,dataAbertura:"2026-08-01",descricao:"FECHADURA DA PORTA DE VIDRO DO ANEXO DANIFICADA",responsavel:"MARCOS",concluida:"SIM",status:"CONCLUÍDA",dataConclusao:"2026-08-11"},
-  {id:11,numero:11,dataAbertura:"2026-08-01",descricao:"SUPORTE DE PAPEL DO FRALDÁRIO DANIFICADO",responsavel:"LUCIANO",concluida:"SIM",status:"CONCLUÍDA",dataConclusao:"2026-10-05"},
-  {id:12,numero:12,dataAbertura:"2026-08-01",descricao:"SALÃO (VIDRO DA JANELA QUEBRADO - LADO DAS IRMÃS)",responsavel:"MARCOS",concluida:"SIM",status:"CONCLUÍDA",dataConclusao:"2026-08-13"},
-  {id:13,numero:13,dataAbertura:"2026-08-29",descricao:"TAPETES DA IGREJA ESTÃO DANIFICADOS",responsavel:"ELSON",concluida:"NÃO",status:"ATRASADA",dataConclusao:""},
-  {id:14,numero:14,dataAbertura:"2026-08-28",descricao:"CÂMERA DO ESTACIONAMENTO IRMÃOS DANIFICADA",responsavel:"MARCOS",concluida:"SIM",status:"CONCLUÍDA",dataConclusao:"2026-10-05"},
-  {id:15,numero:15,dataAbertura:"2026-09-26",descricao:"PORTA DO BANHEIRO FEMININO - MAÇANETA DANIFICADA",responsavel:"ADEMILSON",concluida:"NÃO",status:"ATRASADA",dataConclusao:""},
-  {id:16,numero:16,dataAbertura:"2026-09-26",descricao:"SUPORTE DE APOIO DE BÍBLIA DO BANCO LADO DAS IRMÃS ESTÁ SOLTO",responsavel:"MOACIR",concluida:"NÃO",status:"ATRASADA",dataConclusao:""}
-];
+const CHAVE_IGREJAS = "controleManutencao_igrejas";
 
-const $ = id => document.getElementById(id);
-const chaveIgreja = id => `${PREFIXO}${id}`;
+let igrejas = carregarIgrejas();
+let igrejaSelecionada = null;
 
-function lerJSON(chave, padrao) {
-  try {
-    const valor = localStorage.getItem(chave);
-    return valor ? JSON.parse(valor) : padrao;
-  } catch (erro) {
-    console.error(`Não foi possível ler ${chave}:`, erro);
-    return padrao;
-  }
+
+/* =========================================
+   2. ELEMENTOS HTML
+========================================= */
+
+const listaIgrejas = document.getElementById("listaIgrejas");
+const detalhesIgreja = document.getElementById("detalhesIgreja");
+
+const buscaIgreja = document.getElementById("buscaIgreja");
+
+const totalIgrejas = document.getElementById("totalIgrejas");
+const totalOSGeral = document.getElementById("totalOSGeral");
+const concluidasGeral = document.getElementById("concluidasGeral");
+const pendentesGeral = document.getElementById("pendentesGeral");
+
+const btnNovaIgrejaTopo = document.getElementById("btnNovaIgrejaTopo");
+const btnNovaIgreja = document.getElementById("btnNovaIgreja");
+
+const modalIgreja = document.getElementById("modalIgreja");
+const formIgreja = document.getElementById("formIgreja");
+
+const nomeNovaIgreja = document.getElementById("nomeNovaIgreja");
+const codigoNovaIgreja = document.getElementById("codigoNovaIgreja");
+const descricaoNovaIgreja = document.getElementById("descricaoNovaIgreja");
+
+const fecharModalIgreja = document.getElementById("fecharModalIgreja");
+const cancelarCadastroIgreja = document.getElementById("cancelarCadastroIgreja");
+
+
+/* =========================================
+   3. ARMAZENAMENTO
+========================================= */
+
+function carregarIgrejas() {
+    try {
+        const dados = localStorage.getItem(CHAVE_IGREJAS);
+
+        if (!dados) {
+            return [];
+        }
+
+        const resultado = JSON.parse(dados);
+
+        return Array.isArray(resultado) ? resultado : [];
+
+    } catch (erro) {
+        console.error("Erro ao carregar igrejas:", erro);
+        return [];
+    }
 }
 
-function salvarOrdens(id, ordens) {
-  localStorage.setItem(chaveIgreja(id), JSON.stringify(ordens));
+
+function salvarIgrejas() {
+    localStorage.setItem(
+        CHAVE_IGREJAS,
+        JSON.stringify(igrejas)
+    );
 }
 
-/* Migração segura: só ocorre se a chave antiga existir e a Central
-   ainda não tiver sido criada. A chave antiga não é removida. */
-function migrarDadosAntigos() {
-  const chaveCentral = chaveIgreja("070002");
-  if (localStorage.getItem(chaveCentral)) return;
 
-  const antigos = lerJSON(CHAVE_ANTIGA, null);
-  if (Array.isArray(antigos)) {
-    salvarOrdens("070002", antigos);
-  } else {
-    salvarOrdens("070002", DADOS_INICIAIS_CENTRAL);
-  }
+/* =========================================
+   4. PROTEÇÃO DE TEXTO HTML
+========================================= */
+
+function escaparHTML(valor) {
+    return String(valor ?? "").replace(/[&<>"']/g, caractere => {
+        const caracteres = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        };
+
+        return caracteres[caractere];
+    });
 }
 
-function carregarOrdens(id) {
-  const dados = lerJSON(chaveIgreja(id), []);
-  return Array.isArray(dados) ? dados : [];
+
+/* =========================================
+   5. INICIALIZAÇÃO
+========================================= */
+
+document.addEventListener("DOMContentLoaded", iniciarSistema);
+
+function iniciarSistema() {
+    atualizarPainelGeral();
+    renderizarListaIgrejas();
+
+    if (igrejas.length > 0) {
+        selecionarIgreja(igrejas[0].id);
+    } else {
+        mostrarEstadoInicial();
+    }
 }
 
-function escapar(texto) {
-  return String(texto ?? "").replace(/[&<>"']/g, c => ({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  }[c]));
+
+/* =========================================
+   6. ATUALIZAR INDICADORES
+========================================= */
+
+function atualizarPainelGeral() {
+    if (totalIgrejas) {
+        totalIgrejas.textContent = igrejas.length;
+    }
+
+    /*
+       Os indicadores de ordens de serviço
+       serão integrados ao sistema de OS quando
+       tivermos a estrutura atual dos registros.
+    */
+
+    if (totalOSGeral) totalOSGeral.textContent = "0";
+    if (concluidasGeral) concluidasGeral.textContent = "0";
+    if (pendentesGeral) pendentesGeral.textContent = "0";
 }
 
-function formatarData(data) {
-  if (!data) return "—";
-  const [ano, mes, dia] = data.split("-");
-  return `${dia}/${mes}/${ano}`;
+
+/* =========================================
+   7. LISTAR IGREJAS NO MENU LATERAL
+========================================= */
+
+function renderizarListaIgrejas(filtro = "") {
+    if (!listaIgrejas) return;
+
+    const pesquisa = filtro.toLowerCase().trim();
+
+    const igrejasFiltradas = igrejas.filter(igreja => {
+        return (
+            igreja.nome.toLowerCase().includes(pesquisa) ||
+            (igreja.codigo || "").toLowerCase().includes(pesquisa)
+        );
+    });
+
+    if (igrejasFiltradas.length === 0) {
+        listaIgrejas.innerHTML = `
+            <div class="empty-state">
+                <p>Nenhuma igreja encontrada.</p>
+            </div>
+        `;
+        return;
+    }
+
+    listaIgrejas.innerHTML = igrejasFiltradas.map(igreja => `
+        <button
+            type="button"
+            class="church-nav-item ${
+                igrejaSelecionada === igreja.id ? "ativo" : ""
+            }"
+            data-id="${escaparHTML(igreja.id)}"
+        >
+            <span class="church-nav-icon">
+                <i class="fas fa-church"></i>
+            </span>
+
+            <span class="church-nav-text">
+                <strong>${escaparHTML(igreja.nome)}</strong>
+                <small>${escaparHTML(igreja.codigo || "Sem código")}</small>
+            </span>
+
+            <i class="fas fa-chevron-right church-nav-arrow"></i>
+        </button>
+    `).join("");
+
+    listaIgrejas.querySelectorAll(".church-nav-item").forEach(botao => {
+        botao.addEventListener("click", () => {
+            selecionarIgreja(botao.dataset.id);
+        });
+    });
 }
 
-function obterIgreja(id) {
-  return IGREJAS.find(igreja => igreja.id === id);
+
+/* =========================================
+   8. SELECIONAR IGREJA
+========================================= */
+
+function selecionarIgreja(id) {
+    const igreja = igrejas.find(item => item.id === id);
+
+    if (!igreja) return;
+
+    igrejaSelecionada = id;
+
+    renderizarListaIgrejas(buscaIgreja?.value || "");
+    renderizarDetalhesIgreja(igreja);
 }
 
-/* ---------------- PAINEL CENTRAL ---------------- */
 
-function iniciarPainel() {
-  migrarDadosAntigos();
+/* =========================================
+   9. EXIBIR DETALHES DA IGREJA
+========================================= */
 
-  const lista = $("listaIgrejas");
-  const busca = $("buscaIgreja");
+function renderizarDetalhesIgreja(igreja) {
+    if (!detalhesIgreja) return;
 
-  function renderizarIgrejas() {
-    const termo = (busca?.value || "").toLocaleLowerCase("pt-BR");
-    const filtradas = IGREJAS.filter(i =>
-      `${i.codigo} ${i.nome} ${i.descricao}`.toLocaleLowerCase("pt-BR").includes(termo)
+    detalhesIgreja.innerHTML = `
+        <div class="detail-heading">
+
+            <div>
+                <span class="detail-eyebrow">
+                    INFORMAÇÕES DA CONGREGAÇÃO
+                </span>
+
+                <h2>${escaparHTML(igreja.nome)}</h2>
+
+                <p>
+                    ${escaparHTML(igreja.descricao || "Nenhuma descrição cadastrada.")}
+                </p>
+            </div>
+
+            <div class="detail-actions">
+                <button
+                    type="button"
+                    class="btn-excluir-igreja"
+                    id="btnExcluirIgreja"
+                    title="Excluir igreja"
+                >
+                    <i class="fas fa-trash"></i>
+                    Excluir
+                </button>
+            </div>
+
+        </div>
+
+        <div class="detail-info-grid">
+
+            <div class="detail-info-card">
+                <span>Código</span>
+                <strong>${escaparHTML(igreja.codigo || "Não informado")}</strong>
+            </div>
+
+            <div class="detail-info-card">
+                <span>Data do cadastro</span>
+                <strong>${formatarData(igreja.dataCadastro)}</strong>
+            </div>
+
+            <div class="detail-info-card">
+                <span>Situação</span>
+                <strong class="status-ativo">Ativa</strong>
+            </div>
+
+        </div>
+
+        <div class="detail-stats">
+
+            <div class="detail-stat-card">
+                <div class="detail-stat-icon">
+                    <i class="fas fa-clipboard-list"></i>
+                </div>
+
+                <div>
+                    <span>Ordens de serviço</span>
+                    <strong>0</strong>
+                </div>
+            </div>
+
+            <div class="detail-stat-card">
+                <div class="detail-stat-icon">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+
+                <div>
+                    <span>Concluídas</span>
+                    <strong>0</strong>
+                </div>
+            </div>
+
+            <div class="detail-stat-card">
+                <div class="detail-stat-icon">
+                    <i class="fas fa-clock"></i>
+                </div>
+
+                <div>
+                    <span>Pendentes</span>
+                    <strong>0</strong>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="detail-content">
+
+            <div class="detail-section-heading">
+                <div>
+                    <h3>Ordens de serviço</h3>
+                    <p>Registros de manutenção desta congregação</p>
+                </div>
+            </div>
+
+            <div class="empty-state">
+                <i class="fas fa-clipboard-list"></i>
+                <h3>Nenhuma ordem de serviço</h3>
+                <p>
+                    Os registros de manutenção desta igreja
+                    serão exibidos nesta área.
+                </p>
+            </div>
+
+        </div>
+    `;
+
+    const btnExcluir = document.getElementById("btnExcluirIgreja");
+
+    if (btnExcluir) {
+        btnExcluir.addEventListener("click", () => {
+            excluirIgreja(igreja.id);
+        });
+    }
+}
+
+
+/* =========================================
+   10. ESTADO INICIAL
+========================================= */
+
+function mostrarEstadoInicial() {
+    if (!detalhesIgreja) return;
+
+    detalhesIgreja.innerHTML = `
+        <div class="empty-state empty-state-main">
+
+            <i class="fas fa-church"></i>
+
+            <h2>Bem-vindo ao Controle de Manutenção</h2>
+
+            <p>
+                Selecione uma igreja no menu lateral
+                para visualizar suas informações.
+            </p>
+
+            <button
+                type="button"
+                class="btn-primary"
+                id="btnCadastrarPrimeiraIgreja"
+            >
+                <i class="fas fa-plus"></i>
+                Cadastrar primeira igreja
+            </button>
+
+        </div>
+    `;
+
+    document
+        .getElementById("btnCadastrarPrimeiraIgreja")
+        ?.addEventListener("click", abrirModalIgreja);
+}
+
+
+/* =========================================
+   11. ABRIR E FECHAR MODAL
+========================================= */
+
+function abrirModalIgreja() {
+    if (!modalIgreja) return;
+
+    modalIgreja.classList.add("ativo");
+    modalIgreja.setAttribute("aria-hidden", "false");
+
+    setTimeout(() => {
+        nomeNovaIgreja?.focus();
+    }, 100);
+}
+
+
+function fecharModal() {
+    if (!modalIgreja) return;
+
+    modalIgreja.classList.remove("ativo");
+    modalIgreja.setAttribute("aria-hidden", "true");
+
+    formIgreja?.reset();
+}
+
+
+/* =========================================
+   12. CADASTRAR NOVA IGREJA
+========================================= */
+
+function cadastrarIgreja(evento) {
+    evento.preventDefault();
+
+    const nome = nomeNovaIgreja.value.trim();
+    const codigo = codigoNovaIgreja.value.trim();
+    const descricao = descricaoNovaIgreja.value.trim();
+
+    if (!nome) {
+        alert("Informe o nome da igreja.");
+        nomeNovaIgreja.focus();
+        return;
+    }
+
+    const nomeExiste = igrejas.some(igreja =>
+        igreja.nome.toLowerCase() === nome.toLowerCase()
     );
 
-    lista.innerHTML = filtradas.map(igreja => {
-      const ordens = carregarOrdens(igreja.id);
-      const concluidas = ordens.filter(o => o.status === "CONCLUÍDA").length;
-      const pendentes = ordens.filter(o => o.status !== "CONCLUÍDA").length;
-
-      return `
-        <article class="church-card">
-          <div class="church-card-top">
-            <div class="church-icon" aria-hidden="true">⌂</div>
-            <div>
-              <h3>${escapar(igreja.nome)}</h3>
-              <div class="church-code">${escapar(igreja.codigo)} · ${escapar(igreja.descricao)}</div>
-            </div>
-          </div>
-          <div class="church-metrics">
-            <span><strong>${ordens.length}</strong> ordens</span>
-            <span><strong>${concluidas}</strong> concluídas</span>
-            <span><strong>${pendentes}</strong> pendentes</span>
-          </div>
-          <a class="btn btn-primary" href="igreja.html?igreja=${encodeURIComponent(igreja.id)}">Acessar congregação →</a>
-        </article>`;
-    }).join("");
-
-    if (!filtradas.length) {
-      lista.innerHTML = `<div class="empty-state"><strong>Nenhuma congregação encontrada</strong><p class="muted">Tente outro termo de busca.</p></div>`;
-    }
-  }
-
-  function renderizarResumoGeral() {
-    const total = IGREJAS.reduce((soma, igreja) => soma + carregarOrdens(igreja.id).length, 0);
-    const concluidas = IGREJAS.reduce((soma, igreja) =>
-      soma + carregarOrdens(igreja.id).filter(o => o.status === "CONCLUÍDA").length, 0);
-    $("totalOSGeral").textContent = total;
-    $("concluidasGeral").textContent = concluidas;
-    $("pendentesGeral").textContent = total - concluidas;
-    $("totalIgrejas").textContent = IGREJAS.length;
-  }
-
-  busca?.addEventListener("input", renderizarIgrejas);
-  renderizarResumoGeral();
-  renderizarIgrejas();
-}
-
-/* ---------------- PÁGINA DA CONGREGAÇÃO ---------------- */
-
-function iniciarPaginaIgreja() {
-  migrarDadosAntigos();
-
-  const parametros = new URLSearchParams(window.location.search);
-  const igrejaId = parametros.get("igreja") || "070002";
-  const igreja = obterIgreja(igrejaId);
-
-  if (!igreja) {
-    document.querySelector("main").innerHTML = `
-      <section class="panel empty-state">
-        <strong>Congregação não encontrada</strong>
-        <p class="muted">Volte ao painel central e selecione uma congregação válida.</p>
-        <a class="btn btn-primary" href="index.html">Voltar ao painel</a>
-      </section>`;
-    return;
-  }
-
-  document.title = `${igreja.nome} | Controle de Manutenção`;
-  $("nomeIgreja").textContent = igreja.nome;
-  $("codigoIgreja").textContent = `${igreja.codigo} · ${igreja.descricao} — cadastre, acompanhe e atualize as atividades de manutenção.`;
-
-  let ordens = carregarOrdens(igrejaId);
-  const modal = $("modalOS");
-
-  function salvar() {
-    salvarOrdens(igrejaId, ordens);
-  }
-
-  function preencherResponsaveis() {
-    $("responsavel").innerHTML = RESPONSAVEIS.map(n => `<option value="${n}">${n}</option>`).join("");
-    $("filtroResponsavel").innerHTML =
-      '<option value="">Todos os responsáveis</option>' +
-      RESPONSAVEIS.map(n => `<option value="${n}">${n}</option>`).join("");
-  }
-
-  function renderizar() {
-    const termo = $("busca").value.toLocaleLowerCase("pt-BR");
-    const status = $("filtroStatus").value;
-    const responsavel = $("filtroResponsavel").value;
-    const conclusao = $("filtroConclusao").value;
-
-    const filtradas = ordens.filter(o => {
-      const texto = `${o.numero} ${o.descricao} ${o.observacoes || ""} ${o.responsavel}`.toLocaleLowerCase("pt-BR");
-      return texto.includes(termo)
-        && (!status || o.status === status)
-        && (!responsavel || o.responsavel === responsavel)
-        && (!conclusao || o.concluida === conclusao);
-    }).sort((a, b) => Number(a.numero) - Number(b.numero));
-
-    $("totalOS").textContent = ordens.length;
-    $("concluidas").textContent = ordens.filter(o => o.status === "CONCLUÍDA").length;
-    $("andamento").textContent = ordens.filter(o => o.status === "EM ANDAMENTO").length;
-    $("pendentes").textContent = ordens.filter(o => o.status !== "CONCLUÍDA").length;
-    $("contadorLista").textContent = `${filtradas.length} registro(s)`;
-    $("vazio").hidden = filtradas.length > 0;
-
-    $("tabelaOS").innerHTML = filtradas.map(o => {
-      const classe = o.status === "EM ANDAMENTO" ? "EM-ANDAMENTO" : o.status.replace("/", "\\/");
-      return `<tr>
-        <td>#${escapar(o.numero)}</td>
-        <td>${formatarData(o.dataAbertura)}</td>
-        <td><div class="description">${escapar(o.descricao)}</div>
-          ${o.observacoes ? `<span class="observation"><b>Obs.:</b> ${escapar(o.observacoes)}</span>` : ""}
-        </td>
-        <td>${escapar(o.responsavel)}</td>
-        <td class="${o.concluida === "SIM" ? "yes" : "no"}">${escapar(o.concluida)}</td>
-        <td><span class="status ${classe}">${escapar(o.status)}</span></td>
-        <td>${formatarData(o.dataConclusao)}</td>
-        <td><div class="row-actions">
-          <button type="button" class="mini-btn" data-editar="${o.id}">Editar</button>
-          <button type="button" class="mini-btn delete" data-excluir="${o.id}">Excluir</button>
-        </div></td>
-      </tr>`;
-    }).join("");
-  }
-
-  function abrirNova() {
-    $("formOS").reset();
-    $("osId").value = "";
-    $("tituloModal").textContent = "Nova ordem de serviço";
-    $("numero").value = ordens.reduce((maior, o) => Math.max(maior, Number(o.numero) || 0), 0) + 1;
-    $("dataAbertura").value = new Date().toISOString().slice(0, 10);
-    $("status").value = "ABERTA";
-    $("concluida").value = "NÃO";
-    modal.showModal();
-  }
-
-  function editar(id) {
-    const ordem = ordens.find(o => Number(o.id) === id);
-    if (!ordem) return;
-
-    $("tituloModal").textContent = `Editar ordem #${ordem.numero}`;
-    $("osId").value = ordem.id;
-    $("numero").value = ordem.numero;
-    $("dataAbertura").value = ordem.dataAbertura || "";
-    $("descricao").value = ordem.descricao || "";
-    $("observacoes").value = ordem.observacoes || "";
-    $("responsavel").value = ordem.responsavel || RESPONSAVEIS[0];
-    $("status").value = ordem.status || "ABERTA";
-    $("concluida").value = ordem.concluida || "NÃO";
-    $("dataConclusao").value = ordem.dataConclusao || "";
-    modal.showModal();
-  }
-
-  $("formOS").addEventListener("submit", event => {
-    event.preventDefault();
-
-    const id = $("osId").value ? Number($("osId").value) : Date.now();
-    const concluida = $("concluida").value;
-    let statusAtual = $("status").value;
-    let dataConclusao = $("dataConclusao").value;
-
-    if (concluida === "SIM") {
-      statusAtual = "CONCLUÍDA";
-      if (!dataConclusao) dataConclusao = new Date().toISOString().slice(0, 10);
-    } else if (statusAtual === "CONCLUÍDA") {
-      statusAtual = "EM ANDAMENTO";
+    if (nomeExiste) {
+        alert("Já existe uma igreja cadastrada com esse nome.");
+        nomeNovaIgreja.focus();
+        return;
     }
 
-    const registro = {
-      id,
-      numero: Number($("numero").value),
-      dataAbertura: $("dataAbertura").value,
-      descricao: $("descricao").value.trim(),
-      observacoes: $("observacoes").value.trim(),
-      responsavel: $("responsavel").value,
-      status: statusAtual,
-      concluida,
-      dataConclusao: concluida === "SIM" ? dataConclusao : ""
+    if (codigo) {
+        const codigoExiste = igrejas.some(igreja =>
+            (igreja.codigo || "").toLowerCase() === codigo.toLowerCase()
+        );
+
+        if (codigoExiste) {
+            alert("Esse código já está sendo utilizado.");
+            codigoNovaIgreja.focus();
+            return;
+        }
+    }
+
+    const novaIgreja = {
+        id: gerarId(),
+        nome,
+        codigo,
+        descricao,
+        dataCadastro: new Date().toISOString()
     };
 
-    const duplicada = ordens.some(o => Number(o.numero) === registro.numero && Number(o.id) !== id);
-    if (duplicada) {
-      alert("Já existe uma ordem com esse número nesta congregação. Informe outro número.");
-      return;
-    }
+    igrejas.push(novaIgreja);
 
-    const indice = ordens.findIndex(o => Number(o.id) === id);
-    if (indice >= 0) ordens[indice] = registro;
-    else ordens.push(registro);
+    salvarIgrejas();
 
-    salvar();
-    renderizar();
-    modal.close();
-  });
+    atualizarPainelGeral();
 
-  $("tabelaOS").addEventListener("click", event => {
-    const botaoEditar = event.target.closest("[data-editar]");
-    const botaoExcluir = event.target.closest("[data-excluir]");
+    fecharModal();
 
-    if (botaoEditar) editar(Number(botaoEditar.dataset.editar));
+    selecionarIgreja(novaIgreja.id);
 
-    if (botaoExcluir) {
-      const id = Number(botaoExcluir.dataset.excluir);
-      const ordem = ordens.find(o => Number(o.id) === id);
-      if (ordem && confirm(`Excluir a ordem #${ordem.numero} da congregação ${igreja.nome}?`)) {
-        ordens = ordens.filter(o => Number(o.id) !== id);
-        salvar();
-        renderizar();
-      }
-    }
-  });
-
-  $("btnNovaOS").addEventListener("click", abrirNova);
-  $("fecharModal").addEventListener("click", () => modal.close());
-  $("cancelar").addEventListener("click", () => modal.close());
-
-  ["busca", "filtroStatus", "filtroResponsavel", "filtroConclusao"].forEach(id => {
-    $(id).addEventListener(id === "busca" ? "input" : "change", renderizar);
-  });
-
-  $("btnImprimir").addEventListener("click", () => window.print());
-
-  $("btnExportar").addEventListener("click", () => {
-    const cabecalho = ["Número","Data de abertura","Local/atividade","Observações","Responsável","Concluída?","Status","Data de conclusão"];
-    const linhas = ordens.slice().sort((a,b) => Number(a.numero) - Number(b.numero)).map(o => [
-      o.numero,o.dataAbertura,o.descricao,o.observacoes || "",o.responsavel,o.concluida,o.status,o.dataConclusao
-    ]);
-    const csv = [cabecalho, ...linhas].map(linha =>
-      linha.map(valor => `"${String(valor ?? "").replace(/"/g, '""')}"`).join(";")
-    ).join("\n");
-
-    const blob = new Blob(["\ufeff" + csv], {type:"text/csv;charset=utf-8;"});
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `ordens-${igreja.id}-${igreja.nome.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-  });
-
-  preencherResponsaveis();
-  renderizar();
+    alert("Igreja cadastrada com sucesso!");
 }
 
-/* Inicializa somente a interface correspondente à página aberta. */
-document.addEventListener("DOMContentLoaded", () => {
-  const pagina = document.body.dataset.page;
-  if (pagina === "painel") iniciarPainel();
-  if (pagina === "igreja") iniciarPaginaIgreja();
+
+/* =========================================
+   13. EXCLUIR IGREJA
+========================================= */
+
+function excluirIgreja(id) {
+    const igreja = igrejas.find(item => item.id === id);
+
+    if (!igreja) return;
+
+    const confirmar = confirm(
+        `Deseja realmente excluir a igreja "${igreja.nome}"?\n\nEssa ação não poderá ser desfeita.`
+    );
+
+    if (!confirmar) return;
+
+    igrejas = igrejas.filter(item => item.id !== id);
+
+    salvarIgrejas();
+
+    igrejaSelecionada = null;
+
+    atualizarPainelGeral();
+
+    renderizarListaIgrejas(buscaIgreja?.value || "");
+
+    if (igrejas.length > 0) {
+        selecionarIgreja(igrejas[0].id);
+    } else {
+        mostrarEstadoInicial();
+    }
+}
+
+
+/* =========================================
+   14. PESQUISAR IGREJAS
+========================================= */
+
+if (buscaIgreja) {
+    buscaIgreja.addEventListener("input", () => {
+        renderizarListaIgrejas(buscaIgreja.value);
+    });
+}
+
+
+/* =========================================
+   15. GERAR IDENTIFICADOR
+========================================= */
+
+function gerarId() {
+    if (window.crypto?.randomUUID) {
+        return window.crypto.randomUUID();
+    }
+
+    return (
+        Date.now().toString(36) +
+        Math.random().toString(36).substring(2, 10)
+    );
+}
+
+
+/* =========================================
+   16. FORMATAR DATA
+========================================= */
+
+function formatarData(data) {
+    if (!data) return "Não informada";
+
+    const dataConvertida = new Date(data);
+
+    if (Number.isNaN(dataConvertida.getTime())) {
+        return "Não informada";
+    }
+
+    return dataConvertida.toLocaleDateString("pt-BR");
+}
+
+
+/* =========================================
+   17. EVENTOS DOS BOTÕES
+========================================= */
+
+btnNovaIgrejaTopo?.addEventListener("click", abrirModalIgreja);
+
+btnNovaIgreja?.addEventListener("click", abrirModalIgreja);
+
+fecharModalIgreja?.addEventListener("click", fecharModal);
+
+cancelarCadastroIgreja?.addEventListener("click", fecharModal);
+
+formIgreja?.addEventListener("submit", cadastrarIgreja);
+
+
+/* =========================================
+   18. FECHAR MODAL CLICANDO FORA
+========================================= */
+
+modalIgreja?.addEventListener("click", evento => {
+    if (evento.target === modalIgreja) {
+        fecharModal();
+    }
 });
+
+
+/* =========================================
+   19. FECHAR MODAL COM ESC
+========================================= */
+
+document.addEventListener("keydown", evento => {
+    if (evento.key === "Escape") {
+        fecharModal();
+    }
+});
+
+
+/* =========================================
+   FIM DO SCRIPT
+========================================= */
