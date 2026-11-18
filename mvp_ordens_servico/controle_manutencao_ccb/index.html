@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#18364b">
+  <title>Controle de Manutenção | Congregações</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body data-page="painel">
+  <header class="topbar">
+    <a class="brand brand-link" href="index.html" aria-label="Página inicial">
+      <div class="brand-mark">OS</div>
+      <div>
+        <span class="eyebrow">CONGREGAÇÃO CRISTÃ NO BRASIL</span>
+        <h1>Controle de Manutenção</h1>
+      </div>
+    </a>
+    <span class="topbar-tag"><span class="online-dot"></span> Painel central</span>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">GESTÃO DE SERVIÇOS</p>
+        <h2>Congregações</h2>
+        <p class="muted">Selecione uma congregação para acessar e gerenciar suas ordens de serviço.</p>
+      </div>
+      <div class="hero-icon" aria-hidden="true">⌂</div>
+    </section>
+
+    <section class="stats stats-central" aria-label="Resumo geral">
+      <article class="stat-card"><span>Congregações</span><strong id="totalIgrejas">11</strong></article>
+      <article class="stat-card"><span>Total de OS</span><strong id="totalOSGeral">0</strong></article>
+      <article class="stat-card"><span>Concluídas</span><strong id="concluidasGeral">0</strong></article>
+      <article class="stat-card"><span>Pendentes</span><strong id="pendentesGeral">0</strong></article>
+    </section>
+
+    <section class="section-heading">
+      <div>
+        <h3>Unidades de manutenção</h3>
+        <p class="muted small">Os dados de cada congregação são armazenados separadamente neste navegador.</p>
+      </div>
+      <label class="search search-compact">
+        <span>⌕</span>
+        <input type="search" id="buscaIgreja" placeholder="Buscar congregação...">
+      </label>
+    </section>
+
+    <section class="church-grid" id="listaIgrejas" aria-live="polite"></section>
+    <p class="footer-note">MVP • Controle local de ordens de serviço</p>
+  </main>
+</body>
+</html>

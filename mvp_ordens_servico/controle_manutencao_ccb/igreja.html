@@ -3,39 +3,34 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Controle de Manutenção | Ordens de Serviço</title>
+  <meta name="theme-color" content="#18364b">
+  <title>Ordens de Serviço | Controle de Manutenção</title>
   <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
 </head>
-<body>
+<body data-page="igreja">
   <header class="topbar">
-    <div class="brand">
+    <a class="brand brand-link" href="index.html">
       <div class="brand-mark">OS</div>
       <div>
         <span class="eyebrow">CONGREGAÇÃO CRISTÃ NO BRASIL</span>
         <h1>Controle de Manutenção</h1>
       </div>
+    </a>
+    <div class="topbar-actions">
+      <a class="btn btn-outline" href="index.html">← Todas as congregações</a>
+      <button class="btn btn-primary" id="btnNovaOS">＋ Nova ordem</button>
     </div>
-    <button class="btn btn-primary" id="btnNovaOS">＋ Nova ordem</button>
   </header>
 
   <main class="container">
     <section class="intro">
       <div>
         <p class="eyebrow">GESTÃO DE SERVIÇOS</p>
-        <h2>Ordens de serviço</h2>
-        <p class="muted">Cadastre, acompanhe e atualize as atividades de manutenção.</p>
+        <h2 id="nomeIgreja">Ordens de serviço</h2>
+        <p class="muted" id="codigoIgreja">Cadastre, acompanhe e atualize as atividades de manutenção.</p>
       </div>
-      <div class="intro-actions"><select id="filtroLocal">
-      <option value="">Todas as congregações</option>
-     <option value="070002 - Central">BR 07-0002 - ALEXÂNIA - CENTRO </option>
-     <option value="070318 - OLHOS D'AGUA">BR 07-0318 - DISTRITO OLHOS D'AGUA </option>
-     <option value="070329 - FAZ.  LADE DO RIO DO OURO">BR 07-0329 - FAZ. LADE RIO OURO </option>
-     <option value="070401 - FAZENDA FUNIL">BR 07-0401 - FAZENDA FUNIL </option>
-     <option value="070125 - FAZ. SANTO ANDRE">BR 07-0125 - FAZ. SANTO ANDRE </option>
-     <option value="070681 - MORADA DO SOL">BR 07-0681 - MORADA DO SOL </option>
-      </select>
-
-       
+      <div class="intro-actions">
         <button class="btn btn-outline" id="btnExportar">Exportar CSV</button>
         <button class="btn btn-outline" id="btnImprimir">Imprimir</button>
       </div>
@@ -52,7 +47,7 @@
       <div class="panel-heading">
         <div>
           <h3>Lista de atividades</h3>
-          <p class="muted small">Os registros são salvos neste navegador.</p>
+          <p class="muted small">Os registros desta congregação são salvos neste navegador.</p>
         </div>
         <span class="counter" id="contadorLista">0 registros</span>
       </div>
@@ -63,11 +58,7 @@
         </label>
         <select id="filtroStatus" aria-label="Filtrar por status">
           <option value="">Todos os status</option>
-          <option>ABERTA</option>
-          <option>EM ANDAMENTO</option>
-          <option>N/OK</option>
-          <option>ATRASADA</option>
-          <option>CONCLUÍDA</option>
+          <option>ABERTA</option><option>EM ANDAMENTO</option><option>N/OK</option><option>ATRASADA</option><option>CONCLUÍDA</option>
         </select>
         <select id="filtroResponsavel" aria-label="Filtrar por responsável">
           <option value="">Todos os responsáveis</option>
@@ -79,20 +70,12 @@
         </select>
       </div>
 
-          <div class="table-wrap">
+      <div class="table-wrap">
         <table>
-          <thead>
-            <tr>
-              <th>Nº</th>
-              <th>Abertura</th>
-              <th>Local / atividade e observações</th>
-              <th>Responsável</th>
-              <th>Concluída?</th>
-              <th>Status</th>
-              <th>Conclusão</th>
-              <th class="actions-col">Ações</th>
-            </tr>
-          </thead>
+          <thead><tr>
+            <th>Nº</th><th>Abertura</th><th>Local / atividade e observações</th>
+            <th>Responsável</th><th>Concluída?</th><th>Status</th><th>Conclusão</th><th class="actions-col">Ações</th>
+          </tr></thead>
           <tbody id="tabelaOS"></tbody>
         </table>
         <div class="empty-state" id="vazio" hidden>
@@ -106,7 +89,7 @@
   </main>
 
   <dialog id="modalOS">
-    <form id="formOS" method="dialog">
+    <form id="formOS">
       <div class="modal-header">
         <div><p class="eyebrow">REGISTRO DE MANUTENÇÃO</p><h3 id="tituloModal">Nova ordem de serviço</h3></div>
         <button type="button" class="icon-btn" id="fecharModal" aria-label="Fechar">×</button>
@@ -117,17 +100,11 @@
         <label>Data de abertura<input id="dataAbertura" type="date" required></label>
         <label class="full">Local / descrição da atividade<textarea id="descricao" rows="3" required placeholder="Ex.: Salão - verificar corrimão solto"></textarea></label>
         <label class="full">Observações<textarea id="observacoes" rows="3" placeholder="Registre detalhes do serviço, materiais utilizados, motivo da pendência etc."></textarea></label>
-        <label>Responsável
-          <select id="responsavel" required></select>
-        </label>
-        <label>Status
-          <select id="status" required>
-            <option>ABERTA</option><option>EM ANDAMENTO</option><option>N/OK</option><option>ATRASADA</option><option>CONCLUÍDA</option>
-          </select>
-        </label>
-        <label>Concluída?
-          <select id="concluida"><option value="NÃO">NÃO</option><option value="SIM">SIM</option></select>
-        </label>
+        <label>Responsável<select id="responsavel" required></select></label>
+        <label>Status<select id="status" required>
+          <option>ABERTA</option><option>EM ANDAMENTO</option><option>N/OK</option><option>ATRASADA</option><option>CONCLUÍDA</option>
+        </select></label>
+        <label>Concluída?<select id="concluida"><option value="NÃO">NÃO</option><option value="SIM">SIM</option></select></label>
         <label>Data de conclusão<input id="dataConclusao" type="date"></label>
       </div>
       <div class="modal-footer">
@@ -141,6 +118,5 @@
     <div class="signature"><span></span><strong>ASSINATURA - MINISTÉRIO</strong></div>
     <div class="signature"><span></span><strong>ASSINATURA - COORDENADOR DE MANUTENÇÃO</strong></div>
   </footer>
-  <script src="script.js"></script>
 </body>
 </html>
