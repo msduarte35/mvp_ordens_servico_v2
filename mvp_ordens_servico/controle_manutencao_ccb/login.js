@@ -3,6 +3,20 @@ document.addEventListener("DOMContentLoaded", () => {
     const erro = document.getElementById("erroLogin");
     const botao = document.getElementById("btnEntrar");
 
+    const parametros = new URLSearchParams(location.search);
+    const retorno = parametros.get("retorno");
+    const destino = retorno &&
+        retorno.startsWith("/mvp_ordens_servico/controle_manutencao_ccb/")
+        ? retorno
+        : "./index.html";
+
+    fetch("../../api/auth", {
+        credentials: "same-origin",
+        cache: "no-store"
+    }).then(resposta => {
+        if (resposta.ok) location.replace(destino);
+    }).catch(() => {});
+
     formulario.addEventListener("submit", async evento => {
         evento.preventDefault();
         erro.hidden = true;
@@ -26,13 +40,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 throw new Error(resultado.mensagem || "Não foi possível entrar.");
             }
 
-            const destino = new URLSearchParams(location.search).get("retorno");
-            const caminhoSeguro = destino &&
-                destino.startsWith("/mvp_ordens_servico/controle_manutencao_ccb/")
-                ? destino
-                : "./index.html";
-
-            location.replace(caminhoSeguro);
+            location.replace(destino);
         } catch (erroLogin) {
             erro.textContent = erroLogin.message;
             erro.hidden = false;

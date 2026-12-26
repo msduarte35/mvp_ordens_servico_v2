@@ -715,7 +715,7 @@ function renderizarDetalhesIgreja() {
         </div>
 
         <div class="detail-footer">
-            <span><span class="online-dot"></span> Dados armazenados neste navegador</span>
+            <span><span class="online-dot"></span> Dados sincronizados com o banco</span>
             <span>${total} ${total === 1 ? "ordem cadastrada" : "ordens cadastradas"}</span>
         </div>
     `;
