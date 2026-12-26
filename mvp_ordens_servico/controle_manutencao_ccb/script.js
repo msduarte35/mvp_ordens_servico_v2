@@ -1153,6 +1153,41 @@ function obterOrdensFiltradas() {
    21. ATUALIZAÇÃO DA TELA DE ORDENS
 ========================================================= */
 
+/* =========================================================
+   21. ATUALIZAÇÃO DA TELA DE ORDENS
+========================================================= */
+
+// Atualiza todos os elementos da página individual.
+function atualizarTelaOS() {
+    atualizarIndicadoresOS();
+    atualizarFiltroResponsaveis();
+    atualizarTabelaOS();
+}
+
+// Atualiza os indicadores do topo.
+function atualizarIndicadoresOS() {
+    const total = ordens.length;
+
+    const concluidas = ordens.filter(os =>
+        os.concluida === "SIM"
+    ).length;
+
+    const andamento = ordens.filter(os =>
+        os.status === "EM ANDAMENTO"
+    ).length;
+
+    const pendentes = ordens.filter(os =>
+        os.concluida !== "SIM" &&
+        os.status !== "EM ANDAMENTO"
+    ).length;
+
+    if ($("totalOS")) $("totalOS").textContent = total;
+    if ($("concluidas")) $("concluidas").textContent = concluidas;
+    if ($("andamento")) $("andamento").textContent = andamento;
+    if ($("pendentes")) $("pendentes").textContent = pendentes;
+}
+
+
 function atualizarTabelaOS() {
     const tabela = $("tabelaOS");
     const vazio = $("vazio");
