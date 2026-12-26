@@ -1153,34 +1153,6 @@ function obterOrdensFiltradas() {
    21. ATUALIZAÇÃO DA TELA DE ORDENS
 ========================================================= */
 
-function atualizarTelaOS() {
-    atualizarIndicadoresOS();
-    atualizarFiltroResponsaveis();
-    atualizarTabelaOS();
-}
-
-function atualizarIndicadoresOS() {
-    const total = ordens.length;
-
-    const concluidas = ordens.filter(os =>
-        os.concluida === "SIM"
-    ).length;
-
-    const andamento = ordens.filter(os =>
-        os.status === "EM ANDAMENTO"
-    ).length;
-
-    const pendentes = ordens.filter(os =>
-        os.concluida !== "SIM" &&
-        os.status !== "EM ANDAMENTO"
-    ).length;
-
-    if ($("totalOS")) $("totalOS").textContent = total;
-    if ($("concluidas")) $("concluidas").textContent = concluidas;
-    if ($("andamento")) $("andamento").textContent = andamento;
-    if ($("pendentes")) $("pendentes").textContent = pendentes;
-}
-
 function atualizarTabelaOS() {
     const tabela = $("tabelaOS");
     const vazio = $("vazio");
@@ -1233,51 +1205,126 @@ function atualizarTabelaOS() {
             <td>${formatarData(os.dataConclusao)}</td>
 
             <td class="actions-col">
-                <button
-                    type="button"
-                    class="btn btn-outline btn-small"
-                    data-acao="visualizar"
-                    data-id="${escaparHTML(os.id)}">
-                    Visualizar
-                </button>
+                <div class="os-options">
 
-                <button
-                    type="button"
-                    class="btn btn-outline btn-small"
-                    data-acao="editar"
-                    data-id="${escaparHTML(os.id)}">
-                    Editar
-                </button>
+                    <button
+                        type="button"
+                        class="os-options-toggle"
+                        data-menu-toggle
+                        aria-expanded="false">
+                        Opções
+                        <span aria-hidden="true">▾</span>
+                    </button>
 
-                <button
-                    type="button"
-                    class="btn btn-outline btn-small"
-                    data-acao="excluir"
-                    data-id="${escaparHTML(os.id)}">
-                    Excluir
-                </button>
+                    <div class="os-options-menu" hidden>
+
+                        <button
+                            type="button"
+                            data-acao="visualizar"
+                            data-id="${escaparHTML(os.id)}">
+                            <span>👁</span> Visualizar
+                        </button>
+
+                        <button
+                            type="button"
+                            data-acao="editar"
+                            data-id="${escaparHTML(os.id)}">
+                            <span>✏️</span> Editar
+                        </button>
+
+                        <button
+                            type="button"
+                            class="opcao-excluir"
+                            data-acao="excluir"
+                            data-id="${escaparHTML(os.id)}">
+                            <span>🗑</span> Excluir
+                        </button>
+
+                    </div>
+                </div>
             </td>
         `;
 
         tabela.appendChild(linha);
     });
 
-    tabela.querySelectorAll("button[data-acao]").forEach(botao => {
-        botao.addEventListener("click", () => {
-            const id = botao.dataset.id;
-            const acao = botao.dataset.acao;
+    // =========================================
+    // MENU DE OPÇÕES: ABRIR E EXECUTAR AÇÕES
+    // =========================================
+
+    tabela.onclick = evento => {
+        const botaoMenu = evento.target.closest("[data-menu-toggle]");
+
+        // Abrir ou fechar o menu
+        if (botaoMenu) {
+            const menuAtual = botaoMenu.nextElementSibling;
+            const estavaAberto = !menuAtual.hidden;
+
+            // Fecha todos os outros menus
+            tabela.querySelectorAll(".os-options-menu").forEach(menu => {
+                menu.hidden = true;
+            });
+
+            tabela.querySelectorAll("[data-menu-toggle]").forEach(botao => {
+                botao.setAttribute("aria-expanded", "false");
+            });
+
+            // Alterna o menu clicado
+            if (!estavaAberto) {
+                menuAtual.hidden = false;
+                botaoMenu.setAttribute("aria-expanded", "true");
+            }
+
+            evento.stopPropagation();
+            return;
+        }
+
+        // Executar ação escolhida
+        const botaoAcao = evento.target.closest("button[data-acao]");
+
+        if (botaoAcao) {
+            const id = botaoAcao.dataset.id;
+            const acao = botaoAcao.dataset.acao;
+
+            // Fecha todos os menus
+            tabela.querySelectorAll(".os-options-menu").forEach(menu => {
+                menu.hidden = true;
+            });
+
+            tabela.querySelectorAll("[data-menu-toggle]").forEach(botao => {
+                botao.setAttribute("aria-expanded", "false");
+            });
 
             if (acao === "visualizar") visualizarOS(id);
             if (acao === "editar") editarOS(id);
             if (acao === "excluir") excluirOS(id);
-        });
-    });
+        }
+    };
 
+    // Fecha os menus ao clicar fora da tabela
+    if (!tabela.dataset.menuListener) {
+        document.addEventListener("click", evento => {
+            if (evento.target.closest(".os-options")) return;
+
+            tabela.querySelectorAll(".os-options-menu").forEach(menu => {
+                menu.hidden = true;
+            });
+
+            tabela.querySelectorAll("[data-menu-toggle]").forEach(botao => {
+                botao.setAttribute("aria-expanded", "false");
+            });
+        });
+
+        tabela.dataset.menuListener = "ativo";
+    }
+
+    // Contador de registros
     if ($("contadorLista")) {
         $("contadorLista").textContent =
             `${filtradas.length} ${filtradas.length === 1 ? "registro" : "registros"}`;
     }
 
+    // Estado vazio
     if (vazio) {
         vazio.hidden = filtradas.length > 0;
     }

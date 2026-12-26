@@ -2026,3 +2026,121 @@ dialog form {
     }
 
 }
+
+/* =========================================
+   40. MENU DE OPÇÕES DAS ORDENS DE SERVIÇO
+========================================= */
+
+.actions-col {
+    position: relative;
+    text-align: center;
+}
+
+.os-options {
+    position: relative;
+    display: inline-block;
+}
+
+.os-options-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+
+    min-width: 95px;
+    padding: 9px 12px;
+
+    border: 1px solid var(--line);
+    border-radius: 8px;
+
+    background: white;
+    color: var(--navy);
+
+    font-size: 11px;
+    font-weight: 700;
+
+    transition: .18s;
+}
+
+.os-options-toggle:hover,
+.os-options-toggle[aria-expanded="true"] {
+    background: var(--blue-soft);
+    border-color: #cbdce4;
+    color: var(--blue);
+}
+
+.os-options-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+
+    z-index: 100;
+
+    width: 155px;
+    padding: 5px;
+
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+
+    box-shadow: 0 10px 30px rgba(24,54,75,.16);
+}
+
+.os-options-menu[hidden] {
+    display: none !important;
+}
+
+.os-options-menu button {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+
+    width: 100%;
+    padding: 10px;
+
+    border: 0;
+    border-radius: 6px;
+
+    background: transparent;
+    color: var(--ink);
+
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+
+    transition: .15s;
+}
+
+.os-options-menu button:hover {
+    background: var(--blue-soft);
+    color: var(--blue);
+}
+
+.os-options-menu button span {
+    width: 17px;
+    text-align: center;
+}
+
+.os-options-menu button.opcao-excluir {
+    color: var(--red);
+    border-top: 1px solid var(--line);
+    border-radius: 0 0 6px 6px;
+}
+
+.os-options-menu button.opcao-excluir:hover {
+    background: var(--red-bg);
+    color: var(--red);
+}
+
+/* Ajuste para telas pequenas */
+@media (max-width: 760px) {
+    .os-options-toggle {
+        min-width: 85px;
+        padding: 9px 10px;
+    }
+
+    .os-options-menu {
+        right: 0;
+        width: 150px;
+    }
+}
