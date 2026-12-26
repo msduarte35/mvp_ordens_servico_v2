@@ -1141,8 +1141,13 @@ function atualizarTelaOS() {
 
     if ($("totalOS")) $("totalOS").textContent = total;
     if ($("totalOrdens")) $("totalOrdens").textContent = total;
-    if ($("concluidasOS")) $("concluidasOS").textContent = concluidas;
-    if ($("pendentesOS")) $("pendentesOS").textContent = pendentes;
+    if ($("concluidas")) $("concluidas").textContent = concluidas;
+    if ($("andamento")) {
+        $("andamento").textContent = ordens.filter(
+            os => os.status === "EM ANDAMENTO"
+        ).length;
+    }
+    if ($("pendentes")) $("pendentes").textContent = pendentes;
 }
 
 
@@ -1173,34 +1178,34 @@ function atualizarTabelaOS() {
             .replaceAll("/", "-");
 
         linha.innerHTML = `
-            <td><strong>${escaparHTML(os.numero)}</strong></td>
+            <td data-label="Número"><strong>${escaparHTML(os.numero)}</strong></td>
 
-            <td>${formatarData(os.dataAbertura)}</td>
+            <td data-label="Abertura">${formatarData(os.dataAbertura)}</td>
 
-            <td>
+            <td data-label="Atividade">
                 <strong>${escaparHTML(os.descricao)}</strong>
                 ${os.observacoes
                     ? `<p class="muted small">${escaparHTML(os.observacoes)}</p>`
                     : ""}
             </td>
 
-            <td>${escaparHTML(os.responsavel)}</td>
+            <td data-label="Responsável">${escaparHTML(os.responsavel)}</td>
 
-            <td>
+            <td data-label="Concluída?">
                 <span class="status ${os.concluida === "SIM" ? "CONCLUÍDA" : "pendente"}">
                     ${escaparHTML(os.concluida)}
                 </span>
             </td>
 
-            <td>
+            <td data-label="Status">
                 <span class="status ${escaparHTML(classeStatus)}">
                     ${escaparHTML(os.status)}
                 </span>
             </td>
 
-            <td>${formatarData(os.dataConclusao)}</td>
+            <td data-label="Conclusão">${formatarData(os.dataConclusao)}</td>
 
-            <td class="actions-col">
+            <td class="actions-col" data-label="Ações">
                 <div class="os-options">
 
                     <button

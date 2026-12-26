@@ -2143,4 +2143,82 @@ dialog form {
         right: 0;
         width: 150px;
     }
+
+    .table-wrap {
+        overflow-x: visible;
+    }
+
+    .table-wrap table,
+    .table-wrap tbody {
+        display: block;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .table-wrap thead {
+        display: none;
+    }
+
+    .table-wrap tbody tr {
+        display: block;
+        margin-bottom: 14px;
+        padding: 10px 14px;
+        overflow: visible;
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        box-shadow: 0 6px 18px rgba(24, 54, 75, .06);
+    }
+
+    .table-wrap tbody td {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 18px;
+        width: 100%;
+        padding: 10px 0;
+        border-bottom: 1px solid #edf1f3;
+        text-align: right;
+    }
+
+    .table-wrap tbody td::before {
+        content: attr(data-label);
+        flex: 0 0 88px;
+        color: var(--muted);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: .35px;
+        text-align: left;
+        text-transform: uppercase;
+    }
+
+    .table-wrap tbody td[data-label="Atividade"] {
+        display: block;
+        text-align: left;
+    }
+
+    .table-wrap tbody td[data-label="Atividade"]::before {
+        display: block;
+        margin-bottom: 8px;
+    }
+
+    .table-wrap tbody td.actions-col {
+        align-items: center;
+        border-bottom: 0;
+    }
+
+    .table-wrap tbody tr:hover {
+        background: white;
+    }
+
+    .table-wrap .description {
+        max-width: none;
+    }
+
+    .os-options-menu {
+        position: absolute;
+        right: 0;
+        bottom: calc(100% + 6px);
+        top: auto;
+    }
 }
