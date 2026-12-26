@@ -1,19 +1,10 @@
 
 
+
 /* =========================================================
    CONTROLE DE MANUTENÇÃO CCB
    PAINEL CENTRAL + CONGREGAÇÕES + ORDENS DE SERVIÇO
-   BACKUP E RESTAURAÇÃO
-
-   - Menu lateral de congregações.
-   - Indicadores individuais e gerais.
-   - Cadastro de congregações.
-   - Ordens de serviço por congregação.
-   - Visualização, edição e exclusão de OS.
-   - Pesquisa e filtros.
-   - Exportação CSV e impressão.
-   - Backup e restauração.
-   - Preservação dos dados existentes.
+   BACKUP, RESTAURAÇÃO E ATUALIZAÇÃO AUTOMÁTICA
 ========================================================= */
 
 
@@ -41,6 +32,7 @@ let igrejaSelecionada = null;
 let ordens = [];
 let backupEmAndamento = false;
 let modoVisualizacao = false;
+let atualizacaoEmAndamento = false;
 
 
 /* =========================================================
@@ -64,12 +56,6 @@ const IGREJAS_INICIAIS = [
 
 /* =========================================================
    3. ORDENS INICIAIS DA CENTRAL
-
-   Serão utilizadas somente se:
-   - A chave da Central ainda não existir;
-   - Não houver ordens antigas para migrar.
-
-   Nunca substituem dados já existentes.
 ========================================================= */
 
 const DADOS_INICIAIS_CENTRAL = [
@@ -165,7 +151,6 @@ function normalizarStatus(status) {
 
 function normalizarOrdem(os, indice = 0) {
     const ordem = os && typeof os === "object" ? os : {};
-
     const statusOriginal = normalizarStatus(ordem.status);
 
     const concluida =
@@ -233,14 +218,11 @@ function carregarOrdens(idIgreja) {
     if (!idIgreja) return [];
 
     const dados = lerJSON(obterChaveIgreja(idIgreja), []);
-
-    if (Array.isArray(dados)) {
-        return dados.map((ordem, indice) => normalizarOrdem(ordem, indice));
-    }
-
-    // Compatibilidade com backups/formatos antigos.
     const lista = obterListaOrdens(dados);
-    return lista.map((ordem, indice) => normalizarOrdem(ordem, indice));
+
+    return lista.map((ordem, indice) =>
+        normalizarOrdem(ordem, indice)
+    );
 }
 
 function salvarOrdens(id, lista) {
@@ -250,14 +232,12 @@ function salvarOrdens(id, lista) {
 
 /* =========================================================
    6. MIGRAÇÃO DA CENTRAL
-
-   Executada antes de carregar a página individual.
 ========================================================= */
 
 function migrarDadosAntigos() {
     const chaveCentral = obterChaveIgreja(ID_CENTRAL);
 
-    // Se a chave já existe, inclusive vazia, não substitui.
+    // Nunca substitui uma chave que já existe.
     if (localStorage.getItem(chaveCentral) !== null) {
         console.info("Dados da Central já existentes. Preservados.");
         return;
@@ -289,7 +269,7 @@ function migrarDadosAntigos() {
 
 
 /* =========================================================
-   7. IDENTIFICAÇÃO DA PÁGINA E DA CONGREGAÇÃO
+   7. IDENTIFICAÇÃO DA PÁGINA
 ========================================================= */
 
 function obterPagina() {
@@ -308,7 +288,6 @@ function obterIgrejaAtual() {
         if (encontrada) return encontrada;
     }
 
-    // Ao abrir igreja.html sem parâmetro, utiliza a Central.
     return igrejas.find(igreja =>
         String(igreja.id) === ID_CENTRAL
     ) || null;
@@ -323,9 +302,9 @@ document.addEventListener("DOMContentLoaded", iniciarSistema);
 
 function iniciarSistema() {
     igrejas = carregarIgrejas();
-    configurarInstalacaoApp();
 
-    // A migração acontece antes da inicialização da página.
+    registrarServiceWorker();
+    configurarInstalacaoApp();
     migrarDadosAntigos();
 
     const pagina = obterPagina();
@@ -344,7 +323,10 @@ function configurarInstalacaoApp() {
         window.matchMedia("(display-mode: standalone)").matches ||
         window.navigator.standalone === true;
 
-    if (modoStandalone) return;
+    if (modoStandalone) {
+        botao.hidden = true;
+        return;
+    }
 
     let instalacaoPendente = null;
 
@@ -361,7 +343,7 @@ function configurarInstalacaoApp() {
             try {
                 await instalacaoPendente.userChoice;
             } catch (erro) {
-                console.error("Erro ao solicitar instalação do app:", erro);
+                console.error("Erro ao solicitar instalação:", erro);
             }
 
             instalacaoPendente = null;
@@ -369,7 +351,7 @@ function configurarInstalacaoApp() {
             return;
         }
 
-        const dispositivoIOS = /iPad|iPhone|iPod/.test(window.navigator.userAgent);
+        const dispositivoIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
 
         if (dispositivoIOS) {
             alert('Para instalar: toque em "Compartilhar" e depois em "Adicionar à Tela de Início".');
@@ -381,15 +363,8 @@ function configurarInstalacaoApp() {
         botao.hidden = true;
     });
 
-    if (/iPad|iPhone|iPod/.test(window.navigator.userAgent)) {
+    if (/iPad|iPhone|iPod/.test(navigator.userAgent)) {
         botao.hidden = false;
-    }
-
-    if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.register("./sw.js")
-            .catch(erro => {
-                console.error("Erro ao registrar o service worker:", erro);
-            });
     }
 }
 
@@ -651,7 +626,9 @@ function configurarPesquisaIgreja() {
 function configurarModalIgreja() {
     [$("btnNovaIgrejaTopo"), $("btnNovaIgreja")]
         .filter(Boolean)
-        .forEach(botao => botao.addEventListener("click", abrirModalIgreja));
+        .forEach(botao =>
+            botao.addEventListener("click", abrirModalIgreja)
+        );
 
     $("fecharModalIgreja")?.addEventListener("click", fecharModalIgreja);
     $("cancelarCadastroIgreja")?.addEventListener("click", fecharModalIgreja);
@@ -728,7 +705,7 @@ function cadastrarIgreja(evento) {
 
 
 /* =========================================================
-   13. PÁGINA INDIVIDUAL DA CONGREGAÇÃO
+   13. PÁGINA INDIVIDUAL
 ========================================================= */
 
 function iniciarPaginaIgreja() {
@@ -740,7 +717,6 @@ function iniciarPaginaIgreja() {
         return;
     }
 
-    // Carrega novamente os dados da congregação identificada.
     ordens = carregarOrdens(igrejaSelecionada.id);
 
     atualizarIdentificacaoIgreja();
@@ -836,9 +812,7 @@ function habilitarFormularioOS(habilitado) {
 
     const botaoSalvar = formulario.querySelector('[type="submit"]');
 
-    if (botaoSalvar) {
-        botaoSalvar.hidden = !habilitado;
-    }
+    if (botaoSalvar) botaoSalvar.hidden = !habilitado;
 
     if ($("cancelar")) {
         $("cancelar").textContent = habilitado ? "Cancelar" : "Fechar";
@@ -880,7 +854,7 @@ function abrirNovaOS() {
 
 
 /* =========================================================
-   15. VISUALIZAR ORDEM DE SERVIÇO
+   15. VISUALIZAR ORDEM
 ========================================================= */
 
 function visualizarOS(id) {
@@ -892,20 +866,17 @@ function visualizarOS(id) {
     }
 
     modoVisualizacao = true;
-
     preencherFormularioOS(os);
 
     $("tituloModal").textContent = `Visualizar OS nº ${os.numero}`;
 
-    // Desabilita os campos para impedir alterações acidentais.
     habilitarFormularioOS(false);
-
     abrirModalOS();
 }
 
 
 /* =========================================================
-   16. EDITAR ORDEM DE SERVIÇO
+   16. EDITAR ORDEM
 ========================================================= */
 
 function editarOS(id) {
@@ -918,7 +889,6 @@ function editarOS(id) {
 
     modoVisualizacao = false;
     habilitarFormularioOS(true);
-
     preencherFormularioOS(os);
 
     $("tituloModal").textContent = "Editar ordem de serviço";
@@ -928,13 +898,14 @@ function editarOS(id) {
 
 
 /* =========================================================
-   17. SALVAR ORDEM DE SERVIÇO
+   17. SALVAR ORDEM
 ========================================================= */
 
 function salvarOrdemFormulario(evento) {
     evento.preventDefault();
 
     if (modoVisualizacao) return;
+    if (!igrejaSelecionada) return;
 
     const idExistente = $("osId").value;
     const numero = Number($("numero").value);
@@ -1024,7 +995,7 @@ function salvarOrdemFormulario(evento) {
 
 
 /* =========================================================
-   18. ATUALIZAÇÃO DE CONCLUSÃO
+   18. ATUALIZAÇÃO DA CONCLUSÃO
 ========================================================= */
 
 function atualizarConclusao() {
@@ -1061,12 +1032,12 @@ function atualizarStatusConclusao() {
 
 
 /* =========================================================
-   19. EXCLUIR ORDEM DE SERVIÇO
+   19. EXCLUIR ORDEM
 ========================================================= */
 
 function excluirOS(id) {
     const os = ordens.find(item => String(item.id) === String(id));
-    if (!os) return;
+    if (!os || !igrejaSelecionada) return;
 
     const confirmar = confirm(
         `Deseja realmente excluir a OS nº ${os.numero}?\n\nEssa ação não poderá ser desfeita.`
@@ -1150,43 +1121,34 @@ function obterOrdensFiltradas() {
 
 
 /* =========================================================
-   21. ATUALIZAÇÃO DA TELA DE ORDENS
+   21. ATUALIZAÇÃO GERAL DA TELA
+   ESTA FUNÇÃO ESTAVA FALTANDO NO CÓDIGO ENVIADO.
 ========================================================= */
 
-/* =========================================================
-   21. ATUALIZAÇÃO DA TELA DE ORDENS
-========================================================= */
-
-// Atualiza todos os elementos da página individual.
 function atualizarTelaOS() {
-    atualizarIndicadoresOS();
+    if (!igrejaSelecionada) return;
+
+    // Recarrega os dados salvos para manter a tela sincronizada.
+    ordens = carregarOrdens(igrejaSelecionada.id);
+
     atualizarFiltroResponsaveis();
     atualizarTabelaOS();
-}
 
-// Atualiza os indicadores do topo.
-function atualizarIndicadoresOS() {
+    // Atualiza indicadores caso existam no HTML.
     const total = ordens.length;
-
-    const concluidas = ordens.filter(os =>
-        os.concluida === "SIM"
-    ).length;
-
-    const andamento = ordens.filter(os =>
-        os.status === "EM ANDAMENTO"
-    ).length;
-
-    const pendentes = ordens.filter(os =>
-        os.concluida !== "SIM" &&
-        os.status !== "EM ANDAMENTO"
-    ).length;
+    const concluidas = ordens.filter(os => os.concluida === "SIM").length;
+    const pendentes = total - concluidas;
 
     if ($("totalOS")) $("totalOS").textContent = total;
-    if ($("concluidas")) $("concluidas").textContent = concluidas;
-    if ($("andamento")) $("andamento").textContent = andamento;
-    if ($("pendentes")) $("pendentes").textContent = pendentes;
+    if ($("totalOrdens")) $("totalOrdens").textContent = total;
+    if ($("concluidasOS")) $("concluidasOS").textContent = concluidas;
+    if ($("pendentesOS")) $("pendentesOS").textContent = pendentes;
 }
 
+
+/* =========================================================
+   22. TABELA DE ORDENS E MENU OPÇÕES
+========================================================= */
 
 function atualizarTabelaOS() {
     const tabela = $("tabelaOS");
@@ -1197,11 +1159,10 @@ function atualizarTabelaOS() {
         return;
     }
 
-    const filtradas = obterOrdensFiltradas();
+    const filtradas = obterOrdensFiltradas()
+        .sort((a, b) => Number(a.numero) - Number(b.numero));
 
     tabela.innerHTML = "";
-
-    filtradas.sort((a, b) => Number(a.numero) - Number(b.numero));
 
     filtradas.forEach(os => {
         const linha = document.createElement("tr");
@@ -1283,19 +1244,39 @@ function atualizarTabelaOS() {
         tabela.appendChild(linha);
     });
 
-    // =========================================
-    // MENU DE OPÇÕES: ABRIR E EXECUTAR AÇÕES
-    // =========================================
+    if ($("contadorLista")) {
+        $("contadorLista").textContent =
+            `${filtradas.length} ${filtradas.length === 1 ? "registro" : "registros"}`;
+    }
 
-    tabela.onclick = evento => {
+    if (vazio) {
+        vazio.hidden = filtradas.length > 0;
+    }
+}
+
+
+/* =========================================================
+   23. EVENTOS DO MENU OPÇÕES
+========================================================= */
+
+// Usa delegação de eventos: os botões continuam funcionando
+// mesmo depois que a tabela é atualizada.
+
+function configurarMenuOpcoes() {
+    const tabela = $("tabelaOS");
+    if (!tabela || tabela.dataset.menuConfigurado === "sim") return;
+
+    tabela.addEventListener("click", evento => {
+
         const botaoMenu = evento.target.closest("[data-menu-toggle]");
 
-        // Abrir ou fechar o menu
         if (botaoMenu) {
             const menuAtual = botaoMenu.nextElementSibling;
+
+            if (!menuAtual) return;
+
             const estavaAberto = !menuAtual.hidden;
 
-            // Fecha todos os outros menus
             tabela.querySelectorAll(".os-options-menu").forEach(menu => {
                 menu.hidden = true;
             });
@@ -1304,7 +1285,6 @@ function atualizarTabelaOS() {
                 botao.setAttribute("aria-expanded", "false");
             });
 
-            // Alterna o menu clicado
             if (!estavaAberto) {
                 menuAtual.hidden = false;
                 botaoMenu.setAttribute("aria-expanded", "true");
@@ -1314,14 +1294,12 @@ function atualizarTabelaOS() {
             return;
         }
 
-        // Executar ação escolhida
         const botaoAcao = evento.target.closest("button[data-acao]");
 
         if (botaoAcao) {
             const id = botaoAcao.dataset.id;
             const acao = botaoAcao.dataset.acao;
 
-            // Fecha todos os menus
             tabela.querySelectorAll(".os-options-menu").forEach(menu => {
                 menu.hidden = true;
             });
@@ -1333,51 +1311,41 @@ function atualizarTabelaOS() {
             if (acao === "visualizar") visualizarOS(id);
             if (acao === "editar") editarOS(id);
             if (acao === "excluir") excluirOS(id);
+
+            evento.stopPropagation();
         }
-    };
+    });
 
-    // Fecha os menus ao clicar fora da tabela
-    if (!tabela.dataset.menuListener) {
-        document.addEventListener("click", evento => {
-            if (evento.target.closest(".os-options")) return;
+    document.addEventListener("click", evento => {
+        if (evento.target.closest(".os-options")) return;
 
-            tabela.querySelectorAll(".os-options-menu").forEach(menu => {
-                menu.hidden = true;
-            });
-
-            tabela.querySelectorAll("[data-menu-toggle]").forEach(botao => {
-                botao.setAttribute("aria-expanded", "false");
-            });
+        tabela.querySelectorAll(".os-options-menu").forEach(menu => {
+            menu.hidden = true;
         });
 
-        tabela.dataset.menuListener = "ativo";
-    }
+        tabela.querySelectorAll("[data-menu-toggle]").forEach(botao => {
+            botao.setAttribute("aria-expanded", "false");
+        });
+    });
 
-    // Contador de registros
-    if ($("contadorLista")) {
-        $("contadorLista").textContent =
-            `${filtradas.length} ${filtradas.length === 1 ? "registro" : "registros"}`;
-    }
-
-    // Estado vazio
-    if (vazio) {
-        vazio.hidden = filtradas.length > 0;
-    }
+    tabela.dataset.menuConfigurado = "sim";
 }
 
 
 /* =========================================================
-   22. BOTÕES DA PÁGINA INDIVIDUAL
+   24. BOTÕES DA PÁGINA INDIVIDUAL
 ========================================================= */
 
 function configurarBotoesOS() {
     $("btnExportar")?.addEventListener("click", exportarCSV);
     $("btnImprimir")?.addEventListener("click", () => window.print());
+
+    configurarMenuOpcoes();
 }
 
 
 /* =========================================================
-   23. EXPORTAÇÃO CSV
+   25. EXPORTAÇÃO CSV
 ========================================================= */
 
 function exportarCSV() {
@@ -1430,7 +1398,7 @@ function exportarCSV() {
 
 
 /* =========================================================
-   24. BACKUP
+   26. BACKUP
 ========================================================= */
 
 function pertenceAoSistema(chave) {
@@ -1677,9 +1645,7 @@ function restaurarBackup(backup) {
 
         igrejas = carregarIgrejas();
 
-        alert(
-            "A restauração falhou. O sistema tentou preservar os dados anteriores."
-        );
+        alert("A restauração falhou. O sistema tentou preservar os dados anteriores.");
 
     } finally {
         backupEmAndamento = false;
@@ -1688,7 +1654,81 @@ function restaurarBackup(backup) {
 
 
 /* =========================================================
-   25. FINALIZAÇÃO
+   27. SERVICE WORKER E ATUALIZAÇÃO AUTOMÁTICA
+========================================================= */
+
+function registrarServiceWorker() {
+    if (!("serviceWorker" in navigator)) {
+        console.warn("Este navegador não suporta Service Worker.");
+        return;
+    }
+
+    // Evita recarregamento repetido durante a troca de versão.
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (atualizacaoEmAndamento) return;
+
+        atualizacaoEmAndamento = true;
+
+        console.info("Nova versão ativada. Atualizando página.");
+
+        window.location.reload();
+    });
+
+    navigator.serviceWorker.register("./sw.js", {
+        updateViaCache: "none"
+    })
+    .then(registro => {
+        console.info("Service Worker registrado.");
+
+        // Verifica atualização ao abrir o sistema.
+        registro.update().catch(erro => {
+            console.warn("Não foi possível verificar atualização:", erro);
+        });
+
+        // Verifica quando uma nova versão começa a instalar.
+        registro.addEventListener("updatefound", () => {
+            const novoWorker = registro.installing;
+
+            if (!novoWorker) return;
+
+            novoWorker.addEventListener("statechange", () => {
+                if (
+                    novoWorker.state === "installed" &&
+                    navigator.serviceWorker.controller
+                ) {
+                    console.info("Nova versão encontrada.");
+
+                    novoWorker.postMessage({
+                        tipo: "ATIVAR_NOVA_VERSAO"
+                    });
+                }
+            });
+        });
+
+        // Se já existe uma versão aguardando ativação.
+        if (registro.waiting && navigator.serviceWorker.controller) {
+            registro.waiting.postMessage({
+                tipo: "ATIVAR_NOVA_VERSAO"
+            });
+        }
+
+        // Verifica novamente quando o usuário retorna ao aplicativo.
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "visible") {
+                registro.update().catch(erro => {
+                    console.warn("Falha ao verificar atualização:", erro);
+                });
+            }
+        });
+    })
+    .catch(erro => {
+        console.error("Erro ao registrar Service Worker:", erro);
+    });
+}
+
+
+/* =========================================================
+   28. FINALIZAÇÃO
 ========================================================= */
 
 console.info("Controle de Manutenção CCB carregado.");
