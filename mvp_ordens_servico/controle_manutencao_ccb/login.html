@@ -13,12 +13,18 @@
 <body data-page="login">
   <main class="login-page">
     <section class="login-card" aria-labelledby="tituloLogin">
-      <div class="brand-mark login-mark">OS</div>
-      <p class="eyebrow">CONGREGAÇÃO CRISTÃ NO BRASIL</p>
-      <h1 id="tituloLogin">Controle de Manutenção</h1>
-      <p class="muted">Entre para acessar e atualizar as ordens de serviço.</p>
+      <div class="login-header">
+        <div class="brand-mark login-mark">OS</div>
+        <div>
+          <p class="eyebrow">CONGREGAÇÃO CRISTÃ NO BRASIL</p>
+          <h1 id="tituloLogin">Controle de Manutenção</h1>
+          <p class="muted">Acesse o painel de ordens de serviço.</p>
+        </div>
+      </div>
 
       <form id="formLogin" class="login-form">
+        <h2>Acessar sistema</h2>
+        <p class="login-helper">Informe suas credenciais para continuar.</p>
         <label>
           Usuário
           <input
@@ -27,6 +33,7 @@
             name="usuario"
             autocomplete="username"
             autocapitalize="none"
+            placeholder="Digite seu usuário"
             required
           >
         </label>
@@ -37,6 +44,7 @@
             id="senha"
             name="senha"
             autocomplete="current-password"
+            placeholder="Digite sua senha"
             required
           >
         </label>
@@ -45,6 +53,7 @@
           Entrar
         </button>
       </form>
+      <p class="login-footer">Ambiente protegido • Dados sincronizados com segurança</p>
     </section>
   </main>
 </body>
