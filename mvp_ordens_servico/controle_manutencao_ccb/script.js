@@ -323,6 +323,7 @@ document.addEventListener("DOMContentLoaded", iniciarSistema);
 
 function iniciarSistema() {
     igrejas = carregarIgrejas();
+    configurarInstalacaoApp();
 
     // A migração acontece antes da inicialização da página.
     migrarDadosAntigos();
@@ -333,6 +334,63 @@ function iniciarSistema() {
     if (pagina === "igreja") iniciarPaginaIgreja();
 
     console.info("Controle de Manutenção CCB inicializado.");
+}
+
+function configurarInstalacaoApp() {
+    const botao = $("btnInstalarApp");
+    if (!botao) return;
+
+    const modoStandalone =
+        window.matchMedia("(display-mode: standalone)").matches ||
+        window.navigator.standalone === true;
+
+    if (modoStandalone) return;
+
+    let instalacaoPendente = null;
+
+    window.addEventListener("beforeinstallprompt", evento => {
+        evento.preventDefault();
+        instalacaoPendente = evento;
+        botao.hidden = false;
+    });
+
+    botao.addEventListener("click", async () => {
+        if (instalacaoPendente) {
+            instalacaoPendente.prompt();
+
+            try {
+                await instalacaoPendente.userChoice;
+            } catch (erro) {
+                console.error("Erro ao solicitar instalação do app:", erro);
+            }
+
+            instalacaoPendente = null;
+            botao.hidden = true;
+            return;
+        }
+
+        const dispositivoIOS = /iPad|iPhone|iPod/.test(window.navigator.userAgent);
+
+        if (dispositivoIOS) {
+            alert('Para instalar: toque em "Compartilhar" e depois em "Adicionar à Tela de Início".');
+        }
+    });
+
+    window.addEventListener("appinstalled", () => {
+        instalacaoPendente = null;
+        botao.hidden = true;
+    });
+
+    if (/iPad|iPhone|iPod/.test(window.navigator.userAgent)) {
+        botao.hidden = false;
+    }
+
+    if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js")
+            .catch(erro => {
+                console.error("Erro ao registrar o service worker:", erro);
+            });
+    }
 }
 
 
