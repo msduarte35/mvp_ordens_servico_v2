@@ -1,4 +1,4 @@
-const CACHE_NAME = "ccb-manutencao-v5";
+const CACHE_NAME = "ccb-manutencao-v6";
 const APP_FILES = [
     "./",
     "./index.html",
