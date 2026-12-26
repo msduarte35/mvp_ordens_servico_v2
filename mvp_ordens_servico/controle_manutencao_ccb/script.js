@@ -500,6 +500,13 @@ function selecionarIgreja(id) {
 
     if (!igrejaSelecionada) return;
 
+    if (window.matchMedia("(max-width: 760px)").matches) {
+        window.location.assign(
+            `igreja.html?igreja=${encodeURIComponent(igrejaSelecionada.id)}`
+        );
+        return;
+    }
+
     renderizarListaIgrejas();
     renderizarDetalhesIgreja();
 }
