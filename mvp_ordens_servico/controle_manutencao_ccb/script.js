@@ -33,6 +33,8 @@ let ordens = [];
 let backupEmAndamento = false;
 let modoVisualizacao = false;
 let atualizacaoEmAndamento = false;
+let versaoEstadoServidor = 0;
+let estadoServidorCarregado = null;
 
 
 /* =========================================================
@@ -300,11 +302,15 @@ function obterIgrejaAtual() {
 
 document.addEventListener("DOMContentLoaded", iniciarSistema);
 
-function iniciarSistema() {
-    igrejas = carregarIgrejas();
-
+async function iniciarSistema() {
     registrarServiceWorker();
     configurarInstalacaoApp();
+    configurarLogout();
+
+    if (!await verificarSessao()) return;
+    if (!await carregarEstadoServidor()) return;
+
+    igrejas = carregarIgrejas();
     migrarDadosAntigos();
 
     const pagina = obterPagina();
@@ -312,7 +318,126 @@ function iniciarSistema() {
     if (pagina === "painel") iniciarPainel();
     if (pagina === "igreja") iniciarPaginaIgreja();
 
+    if (!await persistirEstadoServidorSeAlterado()) return;
+
     console.info("Controle de Manutenção CCB inicializado.");
+}
+
+async function verificarSessao() {
+    try {
+        const resposta = await fetch("../../api/auth", {
+            credentials: "same-origin",
+            cache: "no-store"
+        });
+
+        if (resposta.ok) return true;
+    } catch (erro) {
+        console.error("Erro ao verificar a sessão:", erro);
+    }
+
+    const retorno = encodeURIComponent(location.pathname + location.search);
+    location.replace(`login.html?retorno=${retorno}`);
+    return false;
+}
+
+function configurarLogout() {
+    $("btnSair")?.addEventListener("click", async () => {
+        try {
+            await fetch("../../api/auth", {
+                method: "DELETE",
+                credentials: "same-origin"
+            });
+        } finally {
+            location.replace("login.html");
+        }
+    });
+}
+
+async function carregarEstadoServidor() {
+    try {
+        const resposta = await fetch("../../api/state", {
+            credentials: "same-origin",
+            cache: "no-store"
+        });
+
+        if (resposta.status === 401) {
+            location.replace("login.html");
+            return false;
+        }
+
+        const resultado = await resposta.json();
+        if (!resposta.ok) {
+            throw new Error(resultado.mensagem || "Não foi possível carregar os dados.");
+        }
+
+        versaoEstadoServidor = resultado.versao || 0;
+        estadoServidorCarregado = resultado.estado
+            ? JSON.stringify(resultado.estado)
+            : null;
+
+        if (resultado.estado) {
+            restaurarEstadoLocal(resultado.estado);
+        }
+
+        return true;
+    } catch (erro) {
+        console.error("Erro ao carregar dados do servidor:", erro);
+        alert("Não foi possível carregar os dados do banco. Tente novamente.");
+        return false;
+    }
+}
+
+function restaurarEstadoLocal(estado) {
+    Object.keys(obterDadosSistema()).forEach(chave => localStorage.removeItem(chave));
+
+    Object.entries(estado).forEach(([chave, valor]) => {
+        if (pertenceAoSistema(chave) && valor !== null) {
+            localStorage.setItem(chave, valor);
+        }
+    });
+}
+
+async function persistirEstadoServidor() {
+    const estado = obterDadosSistema();
+
+    try {
+        const resposta = await fetch("../../api/state", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            cache: "no-store",
+            body: JSON.stringify({
+                estado,
+                versaoEsperada: versaoEstadoServidor
+            })
+        });
+
+        const resultado = await resposta.json();
+
+        if (resposta.status === 401) {
+            location.replace("login.html");
+            return false;
+        }
+
+        if (!resposta.ok) {
+            throw new Error(resultado.mensagem || "Não foi possível salvar os dados.");
+        }
+
+        versaoEstadoServidor = resultado.versao;
+        estadoServidorCarregado = JSON.stringify(estado);
+        return true;
+    } catch (erro) {
+        console.error("Erro ao salvar dados no servidor:", erro);
+        alert(erro.message);
+        return false;
+    }
+}
+
+async function persistirEstadoServidorSeAlterado() {
+    const estadoAtual = JSON.stringify(obterDadosSistema());
+
+    if (estadoAtual === estadoServidorCarregado) return true;
+    return persistirEstadoServidor();
 }
 
 function configurarInstalacaoApp() {
@@ -657,7 +782,7 @@ function fecharModalIgreja() {
     else modal.removeAttribute("open");
 }
 
-function cadastrarIgreja(evento) {
+async function cadastrarIgreja(evento) {
     evento.preventDefault();
 
     const nome = $("nomeNovaIgreja")?.value.trim();
@@ -688,9 +813,16 @@ function cadastrarIgreja(evento) {
         descricao: descricao || nome
     };
 
+    const estadoAnterior = obterDadosSistema();
     igrejas.push(novaIgreja);
 
     if (!salvarIgrejas()) {
+        igrejas.pop();
+        return;
+    }
+
+    if (!await persistirEstadoServidor()) {
+        restaurarEstadoLocal(estadoAnterior);
         igrejas.pop();
         return;
     }
@@ -901,7 +1033,7 @@ function editarOS(id) {
    17. SALVAR ORDEM
 ========================================================= */
 
-function salvarOrdemFormulario(evento) {
+async function salvarOrdemFormulario(evento) {
     evento.preventDefault();
 
     if (modoVisualizacao) return;
@@ -975,11 +1107,18 @@ function salvarOrdemFormulario(evento) {
     );
 
     const listaAnterior = [...ordens];
+    const estadoAnterior = obterDadosSistema();
 
     if (indice >= 0) ordens[indice] = ordem;
     else ordens.push(ordem);
 
     if (!salvarOrdens(igrejaSelecionada.id, ordens)) {
+        ordens = listaAnterior;
+        return;
+    }
+
+    if (!await persistirEstadoServidor()) {
+        restaurarEstadoLocal(estadoAnterior);
         ordens = listaAnterior;
         return;
     }
@@ -1035,7 +1174,7 @@ function atualizarStatusConclusao() {
    19. EXCLUIR ORDEM
 ========================================================= */
 
-function excluirOS(id) {
+async function excluirOS(id) {
     const os = ordens.find(item => String(item.id) === String(id));
     if (!os || !igrejaSelecionada) return;
 
@@ -1046,10 +1185,17 @@ function excluirOS(id) {
     if (!confirmar) return;
 
     const listaAnterior = [...ordens];
+    const estadoAnterior = obterDadosSistema();
 
     ordens = ordens.filter(item => String(item.id) !== String(id));
 
     if (!salvarOrdens(igrejaSelecionada.id, ordens)) {
+        ordens = listaAnterior;
+        return;
+    }
+
+    if (!await persistirEstadoServidor()) {
+        restaurarEstadoLocal(estadoAnterior);
         ordens = listaAnterior;
         return;
     }
@@ -1562,11 +1708,11 @@ function lerArquivoBackup(evento) {
 
     const leitor = new FileReader();
 
-    leitor.onload = () => {
+    leitor.onload = async () => {
         try {
             const backup = JSON.parse(leitor.result);
             validarBackup(backup);
-            restaurarBackup(backup);
+            await restaurarBackup(backup);
         } catch (erro) {
             console.error("Erro ao ler backup:", erro);
             alert(erro.message || "Não foi possível ler o arquivo de backup.");
@@ -1583,7 +1729,7 @@ function lerArquivoBackup(evento) {
     leitor.readAsText(arquivo);
 }
 
-function restaurarBackup(backup) {
+async function restaurarBackup(backup) {
     if (backupEmAndamento) return;
 
     const confirmar = confirm(
@@ -1608,6 +1754,10 @@ function restaurarBackup(backup) {
         Object.entries(backup.dados).forEach(([chave, valor]) => {
             localStorage.setItem(chave, valor);
         });
+
+        if (!await persistirEstadoServidor()) {
+            throw new Error("Não foi possível salvar o backup no servidor.");
+        }
 
         igrejas = carregarIgrejas();
 

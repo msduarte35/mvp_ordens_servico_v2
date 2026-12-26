@@ -1,10 +1,12 @@
-const CACHE_NAME = "ccb-manutencao-v3";
+const CACHE_NAME = "ccb-manutencao-v4";
 const APP_FILES = [
     "./",
     "./index.html",
     "./igreja.html",
+    "./login.html",
     "./style.css",
     "./script.js",
+    "./login.js",
     "./manifest.webmanifest",
     "./icon-192.png",
     "./icon-512.png",
@@ -35,6 +37,8 @@ self.addEventListener("fetch", evento => {
     const requisicao = evento.request;
 
     if (requisicao.method !== "GET") return;
+
+    if (new URL(requisicao.url).pathname.startsWith("/api/")) return;
 
     if (requisicao.mode === "navigate") {
         evento.respondWith(
