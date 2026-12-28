@@ -125,5 +125,52 @@
     <div class="signature"><span></span><strong>ASSINATURA - MINISTÉRIO</strong></div>
     <div class="signature"><span></span><strong>ASSINATURA - COORDENADOR DE MANUTENÇÃO</strong></div>
   </footer>
+
+  <article class="print-ata" id="ataImpressao" aria-label="Ata da reunião de manutenção preventiva">
+    <header class="ata-header">
+      <div class="ata-letterhead" aria-hidden="true">
+        <img src="./logo-ccb-ata.png" alt="">
+      </div>
+      <h1>ATA – Reunião Manutenção Preventiva</h1>
+    </header>
+
+    <p class="ata-date-line">
+      Na data: <strong id="ataData"></strong> às <strong id="ataHora"></strong>
+      na casa de oração: <strong id="ataIgreja"></strong>
+    </p>
+
+    <p class="ata-opening">
+      Foi realizada a reunião mensal da manutenção preventiva, sendo observado e
+      ciência de todos o cumprimento das inspeções conforme cronograma disponibilizado
+      no Sistema Siga da Congregação Cristã no Brasil referente à competência
+      mês: <strong id="ataCompetencia"></strong>.
+    </p>
+
+    <section class="ata-signatures" aria-label="Assinaturas principais">
+      <div class="ata-signature">
+        <span></span>
+        <strong>Ministério / Diácono</strong>
+      </div>
+      <div class="ata-signature">
+        <span></span>
+        <strong>Coord. de Manutenção / Enc. Manutenção</strong>
+      </div>
+    </section>
+
+    <section class="ata-participants">
+      <p>Caso haja mais participantes:</p>
+      <div class="ata-participant-lines" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+    </section>
+
+    <section class="ata-observations">
+      <h2>Observação:</h2>
+      <ul id="ataObservacoes"></ul>
+      <p class="ata-empty" id="ataObservacoesVazias" hidden>
+        Nenhuma atividade registrada para esta congregação.
+      </p>
+    </section>
+  </article>
 </body>
 </html>

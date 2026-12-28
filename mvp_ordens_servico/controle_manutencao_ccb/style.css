@@ -1684,6 +1684,10 @@ dialog form {
     display: none;
 }
 
+.print-ata {
+    display: none;
+}
+
 .signature {
     flex: 1;
     text-align: center;
@@ -2121,112 +2125,122 @@ dialog form {
 }
 
 /* =========================================
-   39. IMPRESSÃO - ORDENS DE SERVIÇO
+   39. IMPRESSÃO - ATA DAS ORDENS DE SERVIÇO
 ========================================= */
 
 @media print {
 
-    body {
+    body[data-page="igreja"] {
         background: white !important;
         color: #111 !important;
+        font-family: Arial, sans-serif;
     }
 
-    .topbar,
-    .intro-actions,
-    #btnNovaOS,
-    .filters,
-    .row-actions,
-    .footer-note {
+    body[data-page="igreja"] > .topbar,
+    body[data-page="igreja"] > main,
+    body[data-page="igreja"] > dialog,
+    body[data-page="igreja"] > .print-signatures {
         display: none !important;
     }
 
-    .container {
-        max-width: none;
-        padding: 0;
-    }
-
-    .intro {
-        margin: 0 0 18px;
-    }
-
-    .intro h2 {
-        font-size: 20px;
-    }
-
-    .stats {
-        gap: 8px;
-        margin-bottom: 15px;
-    }
-
-    .stat-card {
-        padding: 10px;
-        box-shadow: none;
-        border: 1px solid #ccc;
-    }
-
-    .panel {
-        box-shadow: none;
-        border: 1px solid #ccc;
-        overflow: visible;
-    }
-
-    .panel-heading {
-        padding: 12px;
-    }
-
-    .table-wrap {
-        overflow: visible;
-        padding: 0;
-    }
-
-    .table-wrap table {
-        min-width: 0;
+    body[data-page="igreja"] .print-ata {
+        display: block;
         width: 100%;
+        padding: 8mm 12mm 5mm;
+        color: #111;
+        font-size: 11pt;
+        line-height: 1.42;
     }
 
-    .table-wrap thead th {
-        background: #eee !important;
-        color: #111 !important;
-        font-size: 8px;
+    .ata-header {
+        text-align: center;
+        margin-bottom: 16mm;
     }
 
-    .table-wrap tbody td {
-        padding: 7px 5px;
-        font-size: 8px;
-        color: #111 !important;
+    .ata-letterhead {
+        width: 105mm;
+        margin: 0 auto 9mm;
     }
 
-    .table-wrap .description {
-        font-size: 8px;
+    .ata-letterhead img {
+        display: block;
+        width: 100%;
+        height: auto;
     }
 
-    .status {
-        background: transparent !important;
-        color: #111 !important;
-        border: 1px solid #999;
-        padding: 3px 5px;
+    .ata-header h1 {
+        font-size: 12pt;
+        font-weight: 500;
     }
 
-    .print-signatures {
-        display: flex !important;
-        justify-content: space-between;
-        gap: 45px;
-        margin: 75px 25px 20px;
+    .ata-date-line,
+    .ata-opening {
+        text-align: justify;
+        text-justify: inter-word;
+        margin-bottom: 5mm;
+    }
+
+    .ata-signatures {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8mm;
+        margin: 17mm 0 10mm;
+    }
+
+    .ata-signature {
+        width: 105mm;
+        text-align: center;
+    }
+
+    .ata-signature span {
+        display: block;
+        border-top: 1px solid #111;
+        margin-bottom: 2mm;
+    }
+
+    .ata-signature strong {
+        font-size: 10pt;
+        font-weight: 400;
+    }
+
+    .ata-participants {
+        margin-top: 7mm;
+    }
+
+    .ata-participant-lines {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6mm;
+        margin: 7mm 0 9mm;
+    }
+
+    .ata-participant-lines span {
+        border-top: 1px solid #111;
+    }
+
+    .ata-observations h2 {
+        font-size: 11pt;
+        font-weight: 400;
+        margin-bottom: 6mm;
+    }
+
+    .ata-observations ul {
+        padding-left: 7mm;
+    }
+
+    .ata-observations li {
+        margin-bottom: 4mm;
         break-inside: avoid;
     }
 
-    .signature {
-        flex: 1;
-        text-align: center;
-        font-size: 9px;
-        color: #111;
+    .ata-empty {
+        padding-left: 7mm;
     }
 
-    .signature span {
-        display: block;
-        height: 1px;
-        border-top: 1px solid #222;
-        margin-bottom: 9px;
+    @page {
+        size: A4;
+        margin: 0;
     }
 
 }

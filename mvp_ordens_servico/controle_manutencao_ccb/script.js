@@ -856,6 +856,7 @@ function iniciarPaginaIgreja() {
     configurarFiltrosOS();
     configurarBotoesOS();
     atualizarTelaOS();
+    prepararAtaParaImpressao();
 }
 
 function atualizarIdentificacaoIgreja() {
@@ -1489,9 +1490,54 @@ function configurarMenuOpcoes() {
 
 function configurarBotoesOS() {
     $("btnExportar")?.addEventListener("click", exportarCSV);
-    $("btnImprimir")?.addEventListener("click", () => window.print());
+    $("btnImprimir")?.addEventListener("click", imprimirAta);
 
     configurarMenuOpcoes();
+    window.addEventListener("beforeprint", prepararAtaParaImpressao);
+}
+
+function imprimirAta() {
+    prepararAtaParaImpressao();
+    window.print();
+}
+
+function prepararAtaParaImpressao() {
+    if (!igrejaSelecionada || !$("ataImpressao")) return;
+
+    const agora = new Date();
+    const meses = [
+        "JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO",
+        "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"
+    ];
+
+    $("ataData").textContent = agora.toLocaleDateString("pt-BR");
+    $("ataHora").textContent = agora.toLocaleTimeString("pt-BR", {
+        hour: "2-digit",
+        minute: "2-digit"
+    });
+    $("ataIgreja").textContent = igrejaSelecionada.nome;
+    $("ataCompetencia").textContent =
+        `${meses[agora.getMonth()]} de ${agora.getFullYear()}`;
+
+    const lista = $("ataObservacoes");
+    const registros = obterOrdensFiltradas()
+        .sort((a, b) => Number(a.numero) - Number(b.numero));
+
+    lista.innerHTML = registros.map(os => {
+        const detalhes = [
+            os.responsavel ? `Responsável – ${os.responsavel}` : "",
+            os.status || ""
+        ].filter(Boolean).join(" – ");
+
+        return `
+            <li>
+                ${escaparHTML(os.descricao)}
+                ${detalhes ? ` – ${escaparHTML(detalhes)}` : ""}
+            </li>
+        `;
+    }).join("");
+
+    $("ataObservacoesVazias").hidden = registros.length > 0;
 }
 
 
