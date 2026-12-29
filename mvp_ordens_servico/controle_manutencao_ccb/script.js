@@ -1505,22 +1505,30 @@ function prepararAtaParaImpressao() {
     if (!igrejaSelecionada || !$("ataImpressao")) return;
 
     const agora = new Date();
+    const hoje = dataHoje();
+    const dataFormatada = agora.toLocaleDateString("pt-BR");
+    const horaFormatada = agora.toLocaleTimeString("pt-BR", {
+        hour: "2-digit",
+        minute: "2-digit"
+    });
     const meses = [
         "JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO",
         "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"
     ];
 
-    $("ataData").textContent = agora.toLocaleDateString("pt-BR");
-    $("ataHora").textContent = agora.toLocaleTimeString("pt-BR", {
-        hour: "2-digit",
-        minute: "2-digit"
-    });
+    $("ataData").textContent = dataFormatada;
+    $("ataHora").textContent = horaFormatada;
     $("ataIgreja").textContent = igrejaSelecionada.nome;
     $("ataCompetencia").textContent =
         `${meses[agora.getMonth()]} de ${agora.getFullYear()}`;
 
     const lista = $("ataObservacoes");
-    const registros = obterOrdensFiltradas()
+    const registros = ordens
+        .filter(os =>
+            os.dataAbertura === hoje &&
+            os.concluida !== "SIM" &&
+            os.status !== "CONCLUÍDA"
+        )
         .sort((a, b) => Number(a.numero) - Number(b.numero));
 
     lista.innerHTML = registros.map(os => {
@@ -1538,6 +1546,37 @@ function prepararAtaParaImpressao() {
     }).join("");
 
     $("ataObservacoesVazias").hidden = registros.length > 0;
+
+    prepararListaOrdensParaImpressao(
+        registros,
+        dataFormatada,
+        horaFormatada
+    );
+}
+
+function prepararListaOrdensParaImpressao(registros, data, hora) {
+    const tabela = $("tabelaOrdensImpressao");
+    if (!tabela) return;
+
+    $("ordensImpressaoIgreja").textContent = igrejaSelecionada.nome;
+    $("ordensImpressaoDataHora").textContent =
+        `${data} às ${hora}`;
+
+    tabela.innerHTML = registros.map(os => `
+        <tr>
+            <td>${escaparHTML(os.numero)}</td>
+            <td>
+                ${escaparHTML(os.descricao)}
+                ${os.observacoes
+                    ? `<small>${escaparHTML(os.observacoes)}</small>`
+                    : ""}
+            </td>
+            <td>${escaparHTML(os.responsavel)}</td>
+            <td>${escaparHTML(os.status)}</td>
+        </tr>
+    `).join("");
+
+    $("ordensImpressaoVazias").hidden = registros.length > 0;
 }
 
 

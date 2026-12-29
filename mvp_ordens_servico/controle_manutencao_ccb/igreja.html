@@ -121,11 +121,6 @@
     </form>
   </dialog>
 
-  <footer class="print-signatures" aria-label="Assinaturas para impressão">
-    <div class="signature"><span></span><strong>ASSINATURA - MINISTÉRIO</strong></div>
-    <div class="signature"><span></span><strong>ASSINATURA - COORDENADOR DE MANUTENÇÃO</strong></div>
-  </footer>
-
   <article class="print-ata" id="ataImpressao" aria-label="Ata da reunião de manutenção preventiva">
     <header class="ata-header">
       <div class="ata-letterhead" aria-hidden="true">
@@ -171,6 +166,34 @@
         Nenhuma atividade registrada para esta congregação.
       </p>
     </section>
+  </article>
+
+  <article class="print-orders" id="ordensImpressao" aria-label="Ordens de serviço não concluídas do dia">
+    <header class="print-orders-header">
+      <img src="./logo-ccb-ata.png" alt="">
+      <h1>Ordens de Serviço Não Concluídas</h1>
+      <p>
+        <strong id="ordensImpressaoIgreja"></strong>
+        <span id="ordensImpressaoDataHora"></span>
+      </p>
+      <p class="muted">Ordens criadas no dia e que ainda não foram concluídas.</p>
+    </header>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Nº</th>
+          <th>Local / atividade</th>
+          <th>Responsável</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="tabelaOrdensImpressao"></tbody>
+    </table>
+
+    <p class="print-orders-empty" id="ordensImpressaoVazias" hidden>
+      Não há ordens não concluídas criadas hoje.
+    </p>
   </article>
 </body>
 </html>

@@ -1,4 +1,4 @@
-const CACHE_NAME = "ccb-manutencao-v6";
+const CACHE_NAME = "ccb-manutencao-v7";
 const APP_FILES = [
     "./",
     "./index.html",
@@ -10,7 +10,8 @@ const APP_FILES = [
     "./manifest.webmanifest",
     "./icon-192.png",
     "./icon-512.png",
-    "./icon.svg"
+    "./icon.svg",
+    "./logo-ccb-ata.png"
 ];
 
 self.addEventListener("install", evento => {

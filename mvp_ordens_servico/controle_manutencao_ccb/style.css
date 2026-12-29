@@ -1680,11 +1680,8 @@ dialog form {
    33. ASSINATURAS PARA IMPRESSÃO
 ========================================= */
 
-.print-signatures {
-    display: none;
-}
-
-.print-ata {
+.print-ata,
+.print-orders {
     display: none;
 }
 
@@ -2100,28 +2097,6 @@ dialog form {
         box-shadow: none;
     }
 
-    .print-signatures {
-        display: flex;
-        justify-content: space-between;
-        gap: 55px;
-        margin: 75px 28px 20px;
-        break-inside: avoid;
-    }
-
-    .signature {
-        flex: 1;
-        text-align: center;
-        font-size: 10px;
-        color: #202a30;
-    }
-
-    .signature span {
-        display: block;
-        border-top: 1px solid #222;
-        margin-bottom: 9px;
-        height: 1px;
-    }
-
 }
 
 /* =========================================
@@ -2138,18 +2113,23 @@ dialog form {
 
     body[data-page="igreja"] > .topbar,
     body[data-page="igreja"] > main,
-    body[data-page="igreja"] > dialog,
-    body[data-page="igreja"] > .print-signatures {
+    body[data-page="igreja"] > dialog {
         display: none !important;
     }
 
     body[data-page="igreja"] .print-ata {
-        display: block;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        box-sizing: border-box;
         width: 100%;
-        padding: 8mm 12mm 5mm;
+        min-height: 297mm;
+        padding: 12mm;
         color: #111;
         font-size: 11pt;
         line-height: 1.42;
+        break-after: page;
+        page-break-after: always;
     }
 
     .ata-header {
@@ -2175,8 +2155,7 @@ dialog form {
 
     .ata-date-line,
     .ata-opening {
-        text-align: justify;
-        text-justify: inter-word;
+        text-align: center;
         margin-bottom: 5mm;
     }
 
@@ -2236,6 +2215,87 @@ dialog form {
 
     .ata-empty {
         padding-left: 7mm;
+    }
+
+    body[data-page="igreja"] .print-orders {
+        display: block;
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 297mm;
+        padding: 12mm;
+        color: #111;
+        font-family: Arial, sans-serif;
+    }
+
+    .print-orders-header {
+        text-align: center;
+        margin-bottom: 12mm;
+    }
+
+    .print-orders-header img {
+        display: block;
+        width: 80mm;
+        height: auto;
+        margin: 0 auto 8mm;
+    }
+
+    .print-orders-header h1 {
+        margin-bottom: 4mm;
+        font-size: 15pt;
+        font-weight: 600;
+    }
+
+    .print-orders-header p {
+        font-size: 10pt;
+        line-height: 1.5;
+    }
+
+    .print-orders-header span {
+        display: block;
+    }
+
+    .print-orders table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 9pt;
+    }
+
+    .print-orders th,
+    .print-orders td {
+        padding: 3mm;
+        border: 1px solid #777;
+        vertical-align: top;
+    }
+
+    .print-orders th {
+        background: #eee !important;
+        color: #111 !important;
+        text-align: left;
+        white-space: nowrap;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .print-orders td:first-child {
+        width: 10mm;
+        text-align: center;
+    }
+
+    .print-orders td small {
+        display: block;
+        margin-top: 1.5mm;
+        color: #444;
+        font-size: 8pt;
+    }
+
+    .print-orders tr {
+        break-inside: avoid;
+    }
+
+    .print-orders-empty {
+        margin-top: 10mm;
+        text-align: center;
+        font-size: 10pt;
     }
 
     @page {
